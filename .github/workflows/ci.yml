@@ -1,0 +1,110 @@
+# =============================================================================
+# CI 流水线(GitHub Actions, 用 GitHub 托管的免费 runner)
+# =============================================================================
+#
+# 做什么: 把本地 `pnpm check` 的三道闸门原样搬到云端, 再加一步 Docker 镜像构建验证。
+#         本地能过的, 这里就能过; 这里红了, 本地跑同一条命令就能复现。
+#
+# 什么时候跑:
+#   - push 到 main
+#   - 任何 pull_request(目标分支不限)
+#   - 手动: Actions 页面点 "Run workflow"(workflow_dispatch)
+#
+# 怎么跑(三个 job):
+#   server ─┐
+#           ├─> docker      server 与 web 并行; 两者都绿了才构建镜像
+#   web    ─┘
+#
+#   1. server: 装 uv -> uv sync(按 uv.lock 冻结安装, 有缓存)-> ruff(风格)-> mypy(类型)-> pytest(测试 + 覆盖率 >= 80%)
+#   2. web:    装 pnpm + Node 22(有缓存)-> pnpm install(按 lockfile 冻结)-> biome + tsc + vitest -> vite build
+#   3. docker: 用 deploy/Dockerfile 从仓库根构建镜像, 只构建不推送, 证明部署链路没断; 层缓存放 GitHub cache
+#
+# 额度: 公开仓库不限; 私有仓库 Free 计划每月 2000 分钟(ubuntu runner 按 1 倍计), 这套一次约 5~8 分钟。
+# 并发: 同一分支又来了新提交, 自动取消上一次还没跑完的, 省额度。
+# 权限: 只读 contents, 不会写仓库、不会发布任何东西。
+#
+# 以后要加的东西(现在没有, 按需):
+#   - 发布镜像到 GHCR: docker job 里 push: true + 登录 GHCR + permissions: packages: write
+#   - E2E: 加一个 job 起 pnpm build && pnpm start, 再跑 e2e/ 的 Playwright
+#   - 自建 runner(内网部署 / 更快): runs-on 换成 self-hosted 标签
+# =============================================================================
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# 同一个分支(ref)只保留最新一次运行, 旧的直接取消
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# 最小权限: 只需要读代码
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 后端: 与 `pnpm check:server` 等价
+  # ---------------------------------------------------------------------------
+  server:
+    name: server (ruff + mypy + pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server     # 下面所有 run 都在 server/ 里执行
+    steps:
+      - uses: actions/checkout@v4     # 拉代码
+
+      - uses: astral-sh/setup-uv@v5   # 装 uv(自带管理 Python 3.12, 不用 setup-python)
+        with:
+          enable-cache: true                       # 缓存 uv 的包缓存, 第二次起装依赖只要几秒
+          cache-dependency-glob: server/uv.lock    # uv.lock 变了才让缓存失效
+
+      - run: uv sync --frozen         # 严格按 uv.lock 安装, lock 与 pyproject 不一致直接失败(防"本地能跑 CI 不能")
+
+      - run: uv run ruff check . && uv run ruff format --check .   # 第 1 道防线: lint + 格式
+      - run: uv run mypy .                                         # 第 2 道防线: 类型(strict)
+      - run: uv run pytest                                         # 第 3 道防线: 测试 + 覆盖率闸门(pyproject 里 --cov-fail-under=80)
+        env:
+          APP_PROFILE: test           # 读 config/application-test.yaml(conftest 也会兜底设置, 这里显式写清)
+
+  # ---------------------------------------------------------------------------
+  # 前端: 与 `pnpm check:web` 等价, 再加一次真实构建
+  # ---------------------------------------------------------------------------
+  web:
+    name: web (biome + tsc + vitest + build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4    # 装 pnpm, 版本读根 package.json 的 packageManager 字段
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm                 # 缓存 pnpm store, 以 pnpm-lock.yaml 为 key
+
+      - run: pnpm install --frozen-lockfile   # 严格按 lockfile 安装, lockfile 过期直接失败
+      - run: pnpm check:web                   # biome(lint + 格式)+ tsc(类型)+ vitest(测试)
+      - run: pnpm --filter web build          # vite build, 确认能打出生产包(产物在 CI 里丢弃, 不上传)
+
+  # ---------------------------------------------------------------------------
+  # 部署链路验证: 前后端都绿了, 再用 deploy/Dockerfile 构建一次镜像(不推送)
+  # ---------------------------------------------------------------------------
+  docker:
+    name: docker build (deploy/Dockerfile)
+    runs-on: ubuntu-latest
+    needs: [server, web]            # 依赖前两个 job, 任一失败则跳过
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3    # 启用 BuildKit(Dockerfile.dockerignore 与层缓存都靠它)
+      - uses: docker/build-push-action@v6
+        with:
+          context: .                # 构建上下文是仓库根(Dockerfile 里 COPY server/ web/ ports.json)
+          file: deploy/Dockerfile
+          push: false               # 只构建不推送; 要发布到 GHCR 时改 true 并加登录步骤
+          tags: ddd-base:ci
+          cache-from: type=gha      # 层缓存存到 GitHub Actions cache, 加速下次构建
+          cache-to: type=gha,mode=max

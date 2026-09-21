@@ -1,3 +1,4 @@
+import type { paths } from "@/client/schema";
 import { type Schemas, api, unwrap } from "@/lib/api";
 
 // iam 接口封装: 路径、方法、入出参全部由 schema.d.ts 约束, 改后端契约这里会直接编译报错。
@@ -14,11 +15,23 @@ export type Permission = Schemas["PermissionPublic"];
 export type LoginRequest = Schemas["LoginRequest"];
 export type TokenResponse = Schemas["TokenResponse"];
 export type ChangePasswordRequest = Schemas["ChangePasswordRequest"];
+export type SortOrder = Schemas["SortOrder"];
 
-export interface ListParams {
-  limit: number;
-  offset: number;
-}
+// 列表查询参数直接取生成的 GET 查询类型: limit / offset / q / sort / order + 各自的过滤字段,
+// 服务端分页 / 过滤 / 排序, 前端不再拉全量本地筛。
+export type UsersListQuery = NonNullable<paths["/api/v1/users"]["get"]["parameters"]["query"]>;
+export type RolesListQuery = NonNullable<paths["/api/v1/roles"]["get"]["parameters"]["query"]>;
+export type UsersSortKey = NonNullable<UsersListQuery["sort"]>;
+export type RolesSortKey = NonNullable<RolesListQuery["sort"]>;
+
+export const USERS_SORT_KEYS: readonly UsersSortKey[] = [
+  "id",
+  "username",
+  "display_name",
+  "is_active",
+  "created_at",
+];
+export const ROLES_SORT_KEYS: readonly RolesSortKey[] = ["id", "code", "name", "created_at"];
 
 export const authApi = {
   login: async (body: LoginRequest): Promise<TokenResponse> =>
@@ -29,9 +42,10 @@ export const authApi = {
 };
 
 // 更新 / 分配角色 / 删除都走 POST 子路径, 与后端"只用 GET / POST"约定一致。
+// 数组参数 role 由 openapi-fetch 默认序列化成 role=a&role=b, 与 FastAPI 的 list[str] 解析一致。
 export const usersApi = {
-  list: async (params: ListParams): Promise<UserPage> =>
-    unwrap(await api.GET("/api/v1/users", { params: { query: params } })),
+  list: async (query: UsersListQuery): Promise<UserPage> =>
+    unwrap(await api.GET("/api/v1/users", { params: { query } })),
   create: async (body: UserCreate): Promise<User> =>
     unwrap(await api.POST("/api/v1/users", { body })),
   update: async (id: number, body: UserUpdate): Promise<User> =>
@@ -53,8 +67,8 @@ export const usersApi = {
 };
 
 export const rolesApi = {
-  list: async (params: ListParams): Promise<RolePage> =>
-    unwrap(await api.GET("/api/v1/roles", { params: { query: params } })),
+  list: async (query: RolesListQuery): Promise<RolePage> =>
+    unwrap(await api.GET("/api/v1/roles", { params: { query } })),
   create: async (body: RoleCreate): Promise<Role> =>
     unwrap(await api.POST("/api/v1/roles", { body })),
   update: async (id: number, body: RoleUpdate): Promise<Role> =>

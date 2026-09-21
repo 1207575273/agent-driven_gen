@@ -7,11 +7,28 @@ afterEach(() => {
   cleanup();
 });
 
-// jsdom 没有 ResizeObserver, Radix(Checkbox / Switch 的 useSize)在挂载时会用到; 给一个空实现。
-// 直接赋值而不是 vi.stubGlobal: 测试里的 vi.unstubAllGlobals() 会把 stubGlobal 的桩一并撤掉。
+// jsdom 缺的浏览器 API, 直接赋值而不是 vi.stubGlobal(测试里的 unstubAllGlobals 会把桩撤掉):
+// - ResizeObserver: Radix 组件挂载时用到
+// - matchMedia: 侧边栏 useIsMobile
+// - scrollIntoView: cmdk 高亮项滚动
 class ResizeObserverStub {
   observe = vi.fn();
   unobserve = vi.fn();
   disconnect = vi.fn();
 }
 (globalThis as { ResizeObserver?: unknown }).ResizeObserver ??= ResizeObserverStub;
+
+if (typeof window !== "undefined") {
+  window.matchMedia ??= (query: string) =>
+    ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }) as MediaQueryList;
+  window.HTMLElement.prototype.scrollIntoView ??= vi.fn();
+}

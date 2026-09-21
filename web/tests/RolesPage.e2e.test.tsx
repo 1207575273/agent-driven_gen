@@ -1,101 +1,148 @@
+import { RolesPage } from "@/features/iam/pages/RolesPage";
 import { authToken } from "@/lib/auth-token";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Permission, Role } from "../src/features/iam/api";
-import { RolesPage } from "../src/features/iam/pages/RolesPage";
-import { jsonResponse, makeMe, renderWithProviders } from "./utils";
+import { type RecordedCall, mockFetch } from "./mock-fetch";
+import { PERMISSIONS, ROLES, makeMe, renderWithProviders } from "./utils";
 
-const CATALOG: Permission[] = [
-  { code: "*", description: "全部权限", module: "iam" },
-  { code: "user:read", description: "查看用户", module: "iam" },
-  { code: "user:write", description: "写用户", module: "iam" },
-  { code: "role:read", description: "查看角色", module: "iam" },
-];
-
-let roles: Role[] = [];
-let fetchMock: ReturnType<typeof vi.fn>;
-
-function makeRole(id: number, code: string, isSystem: boolean, codes: string[]): Role {
-  return {
-    id,
-    code,
-    name: `${code} 角色`,
-    description: null,
-    is_system: isSystem,
-    permission_codes: codes,
-    created_at: "2026-09-21T00:00:00Z",
-    updated_at: "2026-09-21T00:00:00Z",
-  };
+function stubRolesApi(permissionCodes: string[]) {
+  return mockFetch({
+    "GET /api/v1/auth/me": () => makeMe(permissionCodes),
+    "GET /api/v1/roles": ({ query }: RecordedCall) => ({
+      items: ROLES,
+      total: ROLES.length,
+      limit: Number(query.get("limit") ?? 10),
+      offset: Number(query.get("offset") ?? 0),
+    }),
+    "GET /api/v1/permissions": () => PERMISSIONS,
+    "POST /api/v1/roles": ({ body }) => ({
+      ...ROLES[1],
+      id: 3,
+      ...(body as object),
+      is_system: false,
+    }),
+    "POST /api/v1/roles/2/permissions": ({ body }) => ({ ...ROLES[1], ...(body as object) }),
+  });
 }
 
-async function fakeBackend(request: Request): Promise<Response> {
-  const url = new URL(request.url);
-  const path = url.pathname.replace("/api/v1", "");
-  if (path === "/auth/me") {
-    return jsonResponse(makeMe(["*"]));
-  }
-  if (path === "/permissions") {
-    return jsonResponse(CATALOG);
-  }
-  if (path === "/roles" && request.method === "GET") {
-    return jsonResponse({ items: roles, total: roles.length, limit: 20, offset: 0 });
-  }
-  const bind = path.match(/^\/roles\/(\d+)\/permissions$/);
-  if (bind && request.method === "POST") {
-    const target = roles.find((role) => role.id === Number(bind[1]));
-    if (!target) {
-      return jsonResponse({ detail: "Role not found", code: "not_found" }, 404);
-    }
-    const body = JSON.parse(await request.clone().text()) as { permission_codes: string[] };
-    target.permission_codes = body.permission_codes;
-    return jsonResponse(target);
-  }
-  throw new Error(`unhandled fetch: ${request.method} ${path}`);
-}
-
-function findCall(method: string, pathname: string): Request | undefined {
-  return fetchMock.mock.calls
-    .map(([request]) => request as Request)
-    .find((request) => request.method === method && new URL(request.url).pathname === pathname);
-}
-
-beforeEach(() => {
-  roles = [
-    makeRole(1, "platform_admin", true, ["*"]),
-    makeRole(2, "auditor", false, ["role:read"]),
-  ];
-  authToken.set("tok");
-  fetchMock = vi.fn((request: Request) => fakeBackend(request));
-  vi.stubGlobal("fetch", fetchMock);
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  authToken.clear();
-});
-
-describe("RolesPage 端到端契约", () => {
-  it("should render roles and disable delete for system roles", async () => {
-    renderWithProviders(<RolesPage />, "/roles");
-
-    expect(await screen.findByText("auditor")).toBeInTheDocument();
-    const deleteButtons = screen.getAllByRole("button", { name: "删除" });
-    expect(deleteButtons[0]).toBeDisabled();
-    expect(deleteButtons[1]).toBeEnabled();
+describe("RolesPage", () => {
+  beforeEach(() => {
+    authToken.set("jwt");
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    authToken.clear();
   });
 
-  it("should bind permissions via POST /roles/{id}/permissions with selected codes", async () => {
+  it("should_list_roles_with_permission_badges_when_loaded", async () => {
+    const fetchMock = stubRolesApi(["*"]);
     renderWithProviders(<RolesPage />, "/roles");
-    await screen.findByText("auditor");
 
-    fireEvent.click(screen.getAllByRole("button", { name: "权限" })[1] as HTMLElement);
-    // 目录里 user:read 未勾选, role:read 已勾选(来自角色现有权限)
-    fireEvent.click(await screen.findByLabelText(/user:read/));
-    fireEvent.click(screen.getByRole("button", { name: "保存" }));
+    expect(await screen.findByText("platform_admin")).toBeInTheDocument();
+    expect(screen.getByText("全部权限")).toBeInTheDocument();
+    expect(screen.getByText("第 1-2 条, 共 2 条")).toBeInTheDocument();
+    // 默认无排序 / 无过滤, 只带分页
+    expect(Object.fromEntries(fetchMock.find("GET", "/api/v1/roles")?.query ?? [])).toEqual({
+      limit: "10",
+      offset: "0",
+    });
+  });
 
-    await waitFor(() => expect(findCall("POST", "/api/v1/roles/2/permissions")).toBeDefined());
-    const request = findCall("POST", "/api/v1/roles/2/permissions") as Request;
-    const body = JSON.parse(await request.clone().text()) as unknown;
-    expect(body).toEqual({ permission_codes: ["user:read", "role:read"] });
+  it("should_request_with_q_sort_and_is_system_when_filtering_from_url", async () => {
+    const fetchMock = stubRolesApi(["*"]);
+    renderWithProviders(<RolesPage />, "/roles?q=adm&sort=code&order=desc&is_system=true&page=3");
+
+    await waitFor(() => expect(fetchMock.find("GET", "/api/v1/roles")).toBeDefined());
+    expect(Object.fromEntries(fetchMock.find("GET", "/api/v1/roles")?.query ?? [])).toEqual({
+      limit: "10",
+      offset: "20",
+      q: "adm",
+      sort: "code",
+      order: "desc",
+      is_system: "true",
+    });
+  });
+
+  it("should_request_with_sort_when_clicking_name_header", async () => {
+    const fetchMock = stubRolesApi(["*"]);
+    renderWithProviders(<RolesPage />, "/roles");
+    await screen.findByText("member");
+
+    await userEvent.click(screen.getByRole("button", { name: "名称" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /升序/ }));
+
+    await waitFor(() =>
+      expect(fetchMock.last("GET", "/api/v1/roles")?.query.get("sort")).toBe("name"),
+    );
+    expect(fetchMock.last("GET", "/api/v1/roles")?.query.get("order")).toBe("asc");
+  });
+
+  it("should_post_selected_codes_when_saving_permissions_sheet", async () => {
+    const fetchMock = stubRolesApi(["*"]);
+    renderWithProviders(<RolesPage />, "/roles");
+    await screen.findByText("member");
+
+    await userEvent.click(screen.getByRole("button", { name: "member 的操作" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "绑定权限" }));
+    const sheet = await screen.findByRole("dialog");
+    // 按模块全选 iam 组, 再单独去掉 role:write
+    await userEvent.click(await within(sheet).findByRole("checkbox", { name: "全选 iam" }));
+    await userEvent.click(within(sheet).getByText("role:write"));
+    await userEvent.click(within(sheet).getByRole("button", { name: "保存" }));
+
+    await waitFor(() =>
+      expect(fetchMock.find("POST", "/api/v1/roles/2/permissions")).toBeDefined(),
+    );
+    const body = fetchMock.find("POST", "/api/v1/roles/2/permissions")?.body as {
+      permission_codes: string[];
+    };
+    expect(body.permission_codes.sort()).toEqual(["role:read", "user:read", "user:write"]);
+  });
+
+  it("should_post_create_body_when_submitting_new_role_form", async () => {
+    const fetchMock = stubRolesApi(["*"]);
+    renderWithProviders(<RolesPage />, "/roles");
+    await screen.findByText("member");
+
+    await userEvent.click(screen.getByRole("button", { name: "新建角色" }));
+    const form = await screen.findByTestId("role-form");
+    await userEvent.type(within(form).getByLabelText("角色码"), "auditor");
+    await userEvent.type(within(form).getByLabelText("名称"), "审计员");
+    await userEvent.click(screen.getByRole("button", { name: "创建" }));
+
+    await waitFor(() => expect(fetchMock.find("POST", "/api/v1/roles")).toBeDefined());
+    expect(fetchMock.find("POST", "/api/v1/roles")?.body).toEqual({
+      code: "auditor",
+      name: "审计员",
+      description: null,
+      permission_codes: [],
+    });
+  });
+
+  it("should_reject_invalid_role_code_before_submitting", async () => {
+    const fetchMock = stubRolesApi(["*"]);
+    renderWithProviders(<RolesPage />, "/roles");
+    await screen.findByText("member");
+
+    await userEvent.click(screen.getByRole("button", { name: "新建角色" }));
+    const form = await screen.findByTestId("role-form");
+    await userEvent.type(within(form).getByLabelText("角色码"), "Bad-Code");
+    await userEvent.type(within(form).getByLabelText("名称"), "x");
+    await userEvent.click(screen.getByRole("button", { name: "创建" }));
+
+    expect(await screen.findByText(/小写字母开头/)).toBeInTheDocument();
+    expect(fetchMock.find("POST", "/api/v1/roles")).toBeUndefined();
+  });
+
+  it("should_disable_delete_for_system_roles", async () => {
+    stubRolesApi(["*"]);
+    renderWithProviders(<RolesPage />, "/roles");
+    await screen.findByText("member");
+
+    await userEvent.click(screen.getByRole("button", { name: "platform_admin 的操作" }));
+
+    const item = await screen.findByRole("menuitem", { name: "系统角色不可删除" });
+    expect(item).toHaveAttribute("aria-disabled", "true");
   });
 });

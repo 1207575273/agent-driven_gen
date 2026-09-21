@@ -15,9 +15,19 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   }
   if (me.isPending) {
     return (
-      <div className="mx-auto max-w-6xl space-y-4 px-6 py-8" aria-busy="true" aria-label="加载中">
-        <Skeleton className="h-6 w-40" />
-        <Skeleton className="h-48 w-full" />
+      <div className="flex min-h-svh" aria-busy="true" aria-label="加载中">
+        <div className="hidden w-64 border-r p-4 md:block">
+          <Skeleton className="mb-6 h-8 w-32" />
+          <div className="space-y-2">
+            <Skeleton className="h-6 w-full" />
+            <Skeleton className="h-6 w-full" />
+            <Skeleton className="h-6 w-2/3" />
+          </div>
+        </div>
+        <div className="flex-1 p-6">
+          <Skeleton className="mb-6 h-8 w-48" />
+          <Skeleton className="h-64 w-full" />
+        </div>
       </div>
     );
   }

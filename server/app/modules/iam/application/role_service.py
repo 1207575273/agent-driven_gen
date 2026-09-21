@@ -1,7 +1,13 @@
 """角色用例: CRUD + 绑定权限码。系统角色不可删除; 绑定前校验权限码在目录里。"""
 
 from app.modules.iam.application.permission_service import PermissionService
-from app.modules.iam.application.schemas import RoleCreate, RolePermissionsUpdate, RolePublic, RoleUpdate
+from app.modules.iam.application.schemas import (
+    RoleCreate,
+    RoleListQuery,
+    RolePermissionsUpdate,
+    RolePublic,
+    RoleUpdate,
+)
 from app.modules.iam.domain.exceptions import RoleCodeTakenError
 from app.modules.iam.domain.model import Role
 from app.modules.iam.domain.repository import RoleRepository
@@ -31,10 +37,12 @@ class RoleService:
     async def get(self, role_id: int) -> RolePublic:
         return RolePublic.model_validate(await self._load(role_id))
 
-    async def list_page(self, limit: int, offset: int) -> Page[RolePublic]:
-        roles = await self._repository.list(limit, offset)
-        total = await self._repository.count()
-        return Page(items=[RolePublic.model_validate(r) for r in roles], total=total, limit=limit, offset=offset)
+    async def list_page(self, query: RoleListQuery) -> Page[RolePublic]:
+        roles = await self._repository.list(query)
+        total = await self._repository.count(query)
+        return Page(
+            items=[RolePublic.model_validate(r) for r in roles], total=total, limit=query.limit, offset=query.offset
+        )
 
     async def update(self, role_id: int, payload: RoleUpdate) -> RolePublic:
         role = await self._load(role_id)

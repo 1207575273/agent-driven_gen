@@ -1,14 +1,16 @@
-import { RootLayout } from "@/app/layout";
+import { AuthenticatedLayout } from "@/components/layout/authenticated-layout";
 import { Skeleton } from "@/components/ui/skeleton";
+import { NotFoundError } from "@/features/errors";
 import { RequireAuth } from "@/features/iam/auth/RequireAuth";
 import { Suspense, lazy } from "react";
 import { Route, Routes } from "react-router-dom";
 
-// feature 页面按路由懒加载: 每个页面一个 chunk。
-// 新增 feature 时照 UsersPage 的写法加一行 lazy + 一条 Route(放在 RequireAuth 里)。
-const HomePage = lazy(() => import("@/pages/HomePage").then((m) => ({ default: m.HomePage })));
+// 页面按路由懒加载: 每个页面一个 chunk。新增 feature 时加一行 lazy + 一条 Route(放在受保护布局里)。
 const LoginPage = lazy(() =>
   import("@/features/iam/pages/LoginPage").then((m) => ({ default: m.LoginPage })),
+);
+const DashboardPage = lazy(() =>
+  import("@/features/dashboard/pages/DashboardPage").then((m) => ({ default: m.DashboardPage })),
 );
 const UsersPage = lazy(() =>
   import("@/features/iam/pages/UsersPage").then((m) => ({ default: m.UsersPage })),
@@ -16,20 +18,20 @@ const UsersPage = lazy(() =>
 const RolesPage = lazy(() =>
   import("@/features/iam/pages/RolesPage").then((m) => ({ default: m.RolesPage })),
 );
-const NotFoundPage = lazy(() =>
-  import("@/pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })),
+const SettingsPage = lazy(() =>
+  import("@/features/iam/pages/SettingsPage").then((m) => ({ default: m.SettingsPage })),
 );
 
 function PageFallback() {
   return (
-    <div className="space-y-4 py-8" aria-busy="true" aria-label="页面加载中">
+    <div className="space-y-4 p-6" aria-busy="true" aria-label="页面加载中">
       <Skeleton className="h-8 w-48" />
       <Skeleton className="h-64 w-full" />
     </div>
   );
 }
 
-// /login 公开; 其余全部在 RequireAuth 之内。深链刷新的兜底在后端 SpaStaticFiles。
+// /login 公开; 其余全部在 RequireAuth + 应用壳之内。深链刷新的兜底在后端 SpaStaticFiles。
 export function AppRoutes() {
   return (
     <Suspense fallback={<PageFallback />}>
@@ -38,14 +40,15 @@ export function AppRoutes() {
         <Route
           element={
             <RequireAuth>
-              <RootLayout />
+              <AuthenticatedLayout />
             </RequireAuth>
           }
         >
-          <Route index element={<HomePage />} />
+          <Route index element={<DashboardPage />} />
           <Route path="users" element={<UsersPage />} />
           <Route path="roles" element={<RolesPage />} />
-          <Route path="*" element={<NotFoundPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="*" element={<NotFoundError />} />
         </Route>
       </Routes>
     </Suspense>

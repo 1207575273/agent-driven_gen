@@ -101,6 +101,7 @@ class ${entity}RuleError(DomainError):
 from collections.abc import Sequence
 from typing import Protocol
 
+from app.modules.${moduleName}.application.schemas import ${entity}ListQuery
 from app.modules.${moduleName}.domain.model import ${entity}
 
 
@@ -109,9 +110,9 @@ class ${entity}Repository(Protocol):
 
     async def get(self, entity_id: int) -> ${entity} | None: ...
 
-    async def list(self, limit: int, offset: int) -> Sequence[${entity}]: ...
+    async def list(self, query: ${entity}ListQuery) -> Sequence[${entity}]: ...
 
-    async def count(self) -> int: ...
+    async def count(self, query: ${entity}ListQuery) -> int: ...
 
     async def remove(self, entity: ${entity}) -> None: ...
 `,
@@ -120,10 +121,21 @@ class ${entity}Repository(Protocol):
   "application/schemas.py": `"""${entity} DTO(传输契约)。"""
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.modules.${moduleName}.domain.model import DESCRIPTION_MAX_LENGTH, NAME_MAX_LENGTH
+from app.platform.pagination import PageQuery
+
+SEARCH_MAX_LENGTH = 100
+
+
+class ${entity}ListQuery(PageQuery):
+    """GET /${moduleName} 的查询参数: q 模糊匹配 name; sort 白名单, 非法值 422。"""
+
+    q: str | None = Field(default=None, max_length=SEARCH_MAX_LENGTH)
+    sort: Literal["id", "name", "created_at"] | None = None
 
 
 class ${entity}Create(BaseModel):
@@ -147,7 +159,12 @@ class ${entity}Public(BaseModel):
 `,
   "application/service.py": `"""${entity} 应用服务: 一个方法 = 一个用例。"""
 
-from app.modules.${moduleName}.application.schemas import ${entity}Create, ${entity}Public, ${entity}Update
+from app.modules.${moduleName}.application.schemas import (
+    ${entity}Create,
+    ${entity}ListQuery,
+    ${entity}Public,
+    ${entity}Update,
+)
 from app.modules.${moduleName}.domain.model import ${entity}
 from app.modules.${moduleName}.domain.repository import ${entity}Repository
 from app.platform.exceptions import NotFoundError
@@ -171,10 +188,15 @@ class ${entity}Service:
     async def get(self, entity_id: int) -> ${entity}Public:
         return ${entity}Public.model_validate(await self._load(entity_id))
 
-    async def list_page(self, limit: int, offset: int) -> Page[${entity}Public]:
-        items = await self._repository.list(limit, offset)
-        total = await self._repository.count()
-        return Page(items=[${entity}Public.model_validate(e) for e in items], total=total, limit=limit, offset=offset)
+    async def list_page(self, query: ${entity}ListQuery) -> Page[${entity}Public]:
+        items = await self._repository.list(query)
+        total = await self._repository.count(query)
+        return Page(
+            items=[${entity}Public.model_validate(e) for e in items],
+            total=total,
+            limit=query.limit,
+            offset=query.offset,
+        )
 
     async def update(self, entity_id: int, payload: ${entity}Update) -> ${entity}Public:
         entity = await self._load(entity_id)
@@ -202,10 +224,21 @@ class ${entity}Service:
 
 from collections.abc import Sequence
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.${moduleName}.application.schemas import ${entity}ListQuery
 from app.modules.${moduleName}.domain.model import ${entity}
+from app.platform.pagination import SortOrder
+
+_SORT_COLUMNS = {"id": ${entity}.id, "name": ${entity}.name, "created_at": ${entity}.created_at}
+
+
+def _filters(query: ${entity}ListQuery) -> list[ColumnElement[bool]]:
+    conditions: list[ColumnElement[bool]] = []
+    if query.q:
+        conditions.append(${entity}.name.ilike(f"%{query.q.strip()}%"))
+    return conditions
 
 
 class SqlAlchemy${entity}Repository:
@@ -219,13 +252,20 @@ class SqlAlchemy${entity}Repository:
     async def get(self, entity_id: int) -> ${entity} | None:
         return await self._session.get(${entity}, entity_id)
 
-    async def list(self, limit: int, offset: int) -> Sequence[${entity}]:
-        result = await self._session.scalars(select(${entity}).order_by(${entity}.id).limit(limit).offset(offset))
-        return result.all()
+    async def list(self, query: ${entity}ListQuery) -> Sequence[${entity}]:
+        column = _SORT_COLUMNS[query.sort or "id"]
+        stmt = (
+            select(${entity})
+            .where(*_filters(query))
+            .order_by(column.desc() if query.order is SortOrder.DESC else column.asc(), ${entity}.id)
+            .limit(query.limit)
+            .offset(query.offset)
+        )
+        return (await self._session.scalars(stmt)).all()
 
-    async def count(self) -> int:
-        result = await self._session.scalar(select(func.count()).select_from(${entity}))
-        return int(result or 0)
+    async def count(self, query: ${entity}ListQuery) -> int:
+        stmt = select(func.count()).select_from(${entity}).where(*_filters(query))
+        return int(await self._session.scalar(stmt) or 0)
 
     async def remove(self, entity: ${entity}) -> None:
         await self._session.delete(entity)
@@ -252,13 +292,20 @@ ${entity}ServiceDep = Annotated[${entity}Service, Depends(get_${entitySnake}_ser
 `,
   "interface/router.py": `"""${moduleName} 路由(薄控制器): 只用 GET / POST, 每条路由都用权限码守卫。"""
 
+from typing import Annotated
+
 from fastapi import APIRouter, Query, status
 
-from app.modules.${moduleName}.application.schemas import ${entity}Create, ${entity}Public, ${entity}Update
+from app.modules.${moduleName}.application.schemas import (
+    ${entity}Create,
+    ${entity}ListQuery,
+    ${entity}Public,
+    ${entity}Update,
+)
 from app.modules.${moduleName}.domain.permissions import ${alias}_READ, ${alias}_WRITE
 from app.modules.${moduleName}.interface.deps import ${entity}ServiceDep
 from app.modules.iam.interface.guards import require_permissions
-from app.platform.pagination import DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT, Page
+from app.platform.pagination import Page
 
 router = APIRouter()
 
@@ -275,11 +322,10 @@ async def create_${entitySnake}(payload: ${entity}Create, service: ${entity}Serv
 
 @router.get("", response_model=Page[${entity}Public], dependencies=[require_permissions(${alias}_READ)])
 async def list_${moduleName}(
-    service: ${entity}ServiceDep,
-    limit: int = Query(DEFAULT_PAGE_LIMIT, ge=1, le=MAX_PAGE_LIMIT),
-    offset: int = Query(0, ge=0),
+    params: Annotated[${entity}ListQuery, Query()], service: ${entity}ServiceDep
 ) -> Page[${entity}Public]:
-    return await service.list_page(limit, offset)
+    """服务端分页 / 过滤 / 排序: ?q=&sort=name&order=desc&limit=&offset="""
+    return await service.list_page(params)
 
 
 @router.get("/{entity_id}", response_model=${entity}Public, dependencies=[require_permissions(${alias}_READ)])
@@ -339,6 +385,19 @@ async def test_should_reject_empty_name(admin_client: AsyncClient) -> None:
     assert (await admin_client.post(BASE, json={"name": ""})).status_code == 422
 
 
+async def test_should_filter_and_sort_on_server(admin_client: AsyncClient) -> None:
+    for name in ("beta", "alpha", "gamma"):
+        await admin_client.post(BASE, json={"name": name})
+
+    filtered = (await admin_client.get(f"{BASE}?q=alp")).json()
+    sorted_desc = (await admin_client.get(f"{BASE}?sort=name&order=desc&limit=2")).json()
+
+    assert [i["name"] for i in filtered["items"]] == ["alpha"]
+    assert [i["name"] for i in sorted_desc["items"]] == ["gamma", "beta"]
+    assert sorted_desc["total"] == 3
+    assert (await admin_client.get(f"{BASE}?sort=nope")).status_code == 422
+
+
 async def test_should_require_login_and_permission(client: AsyncClient, member_client: AsyncClient) -> None:
     assert (await client.get(BASE)).status_code == 401
     assert (await member_client.get(BASE)).status_code == 403
@@ -359,6 +418,9 @@ export type ${entity}Page = Schemas["Page_${entity}Public_"];
 export interface ListParams {
   limit: number;
   offset: number;
+  q?: string;
+  sort?: "id" | "name" | "created_at";
+  order?: "asc" | "desc";
 }
 
 // 更新 / 删除都走 POST 子路径, 与后端"只用 GET / POST"约定一致。

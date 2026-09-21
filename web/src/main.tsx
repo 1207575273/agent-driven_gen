@@ -3,7 +3,7 @@ import { AppRoutes } from "@/app/routes";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import "./index.css";
+import "./styles/index.css";
 
 const rootEl = document.getElementById("root");
 if (!rootEl) {

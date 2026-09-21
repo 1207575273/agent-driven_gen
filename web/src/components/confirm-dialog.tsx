@@ -1,55 +1,67 @@
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
 
 interface ConfirmDialogProps {
   open: boolean;
-  title: string;
-  description?: string;
-  confirmText?: string;
-  destructive?: boolean;
-  pending?: boolean;
-  onConfirm: () => void;
   onOpenChange: (open: boolean) => void;
+  title: ReactNode;
+  desc: ReactNode;
+  children?: ReactNode;
+  cancelText?: string;
+  confirmText?: ReactNode;
+  destructive?: boolean;
+  disabled?: boolean;
+  isLoading?: boolean;
+  className?: string;
+  handleConfirm: () => void;
 }
 
-// 通用二次确认: 删除这类不可逆操作统一走它, 不用 window.confirm。
+// 通用二次确认: 危险操作传 destructive, 需要输入确认时把输入框放进 children 并用 disabled 控制。
 export function ConfirmDialog({
   open,
-  title,
-  description,
-  confirmText = "确认",
-  destructive = false,
-  pending = false,
-  onConfirm,
   onOpenChange,
+  title,
+  desc,
+  children,
+  cancelText = "取消",
+  confirmText = "继续",
+  destructive,
+  disabled = false,
+  isLoading = false,
+  className,
+  handleConfirm,
 }: ConfirmDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          {description ? <DialogDescription>{description}</DialogDescription> : null}
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
-            取消
-          </Button>
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent className={cn(className)}>
+        <AlertDialogHeader className="text-start">
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <div>{desc}</div>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        {children}
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isLoading}>{cancelText}</AlertDialogCancel>
           <Button
             variant={destructive ? "destructive" : "default"}
-            onClick={onConfirm}
-            disabled={pending}
+            onClick={handleConfirm}
+            disabled={disabled || isLoading}
           >
             {confirmText}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

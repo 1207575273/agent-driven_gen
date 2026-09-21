@@ -11,6 +11,7 @@
 - **RBAC 由 `modules/iam` 提供**:模块在 `domain/permissions.py` 声明权限码并挂到 `Module(permissions=...)`;每条路由 `dependencies=[require_permissions(...)]`;测试用 `admin_client` / `member_client` 夹具。
 - **事务边界只在 `UnitOfWork.commit()`**,应用服务显式调用;仓储只 flush。
 - **只用 GET/POST**:更新 `POST /{id}/update`,状态流转 `POST /{id}/<动作>`,删除 `POST /{id}/delete`。
+- **列表一律服务端分页 / 过滤 / 排序**:查询 DTO 继承 `platform.pagination.PageQuery`,`sort` 用 `Literal` 白名单;前端表格 manual 模式 + URL 同步,禁止拉全量本地筛。
 - **异常**:抛 `platform.exceptions` 的 `DomainError / NotFoundError / ConflictError` 子类,全局处理器映射为 `{detail, code}`;禁吞异常。
 - **配置 = YAML 分 profile**:`server/config/application.yaml` + `application-{dev,test,prod}.yaml`,`APP_PROFILE` 选 profile,环境变量 `APP_<段>__<键>` 覆盖,支持 `${ENV:default}` 占位符。
 

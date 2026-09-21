@@ -1,8 +1,13 @@
-"""仓储接口(Protocol): 实现放 infrastructure/, 应用服务只依赖接口。"""
+"""仓储接口(Protocol): 实现放 infrastructure/, 应用服务只依赖接口。
+
+列表查询接收应用层的 ``XxxListQuery``(分页 / 过滤 / 排序都在里面), ``list`` 与 ``count`` 用同一个查询对象,
+保证 total 与 items 的过滤条件一致。
+"""
 
 from collections.abc import Sequence
 from typing import Protocol
 
+from app.modules.iam.application.schemas import RoleListQuery, UserListQuery
 from app.modules.iam.domain.model import Role, User
 
 
@@ -13,9 +18,9 @@ class UserRepository(Protocol):
 
     async def get_by_username(self, username: str) -> User | None: ...
 
-    async def list(self, limit: int, offset: int) -> Sequence[User]: ...
+    async def list(self, query: UserListQuery) -> Sequence[User]: ...
 
-    async def count(self) -> int: ...
+    async def count(self, query: UserListQuery) -> int: ...
 
     async def remove(self, user: User) -> None: ...
 
@@ -29,9 +34,9 @@ class RoleRepository(Protocol):
 
     async def get_by_codes(self, codes: Sequence[str]) -> Sequence[Role]: ...
 
-    async def list(self, limit: int, offset: int) -> Sequence[Role]: ...
+    async def list(self, query: RoleListQuery) -> Sequence[Role]: ...
 
-    async def count(self) -> int: ...
+    async def count(self, query: RoleListQuery) -> int: ...
 
     async def count_holders(self, role_id: int) -> int:
         """持有该角色的用户数(0 外键: 删角色前由应用层检查)。"""

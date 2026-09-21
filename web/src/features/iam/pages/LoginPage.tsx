@@ -1,98 +1,64 @@
-import { Button } from "@/components/ui/button";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { describeError } from "@/lib/api";
 import { useAuthToken } from "@/lib/auth-token";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import { toast } from "sonner";
-import { z } from "zod";
-import { useLogin } from "../auth/hooks";
+import { Boxes } from "lucide-react";
+import { Navigate } from "react-router-dom";
+import { UserAuthForm } from "../components/user-auth-form";
 
-// 与后端 LoginRequest 对齐: 两个字段都非空
-const loginSchema = z.object({
-  username: z.string().min(1, "请输入用户名").max(64, "最多 64 个字符"),
-  password: z.string().min(1, "请输入密码").max(128, "最多 128 个字符"),
-});
-type LoginValues = z.infer<typeof loginSchema>;
+const FEATURES = [
+  "模块化单体, 模块内固定四层, 读一个模块就会读所有模块",
+  "用户 / 角色 / 权限码开箱即用, 路由级权限守卫",
+  "接口类型由 openapi 生成, 前后端契约不漂移",
+];
 
-function useRedirectTarget(): string {
-  const location = useLocation();
-  const state = location.state as { from?: string } | null;
-  return state?.from && state.from !== "/login" ? state.from : "/";
-}
-
+// 登录页: 左侧品牌面板(宽屏才显示), 右侧表单。已登录直接进工作台。
 export function LoginPage() {
   const token = useAuthToken();
-  const navigate = useNavigate();
-  const target = useRedirectTarget();
-  const login = useLogin();
-  const form = useForm<LoginValues>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: { username: "", password: "" },
-  });
-
   if (token !== null) {
-    return <Navigate to={target} replace />;
+    return <Navigate to="/" replace />;
   }
-
-  const submit = (values: LoginValues) => {
-    login.mutate(values, {
-      onSuccess: () => navigate(target, { replace: true }),
-      onError: (error) => toast.error(describeError(error)),
-    });
-  };
-
   return (
-    <div className="flex min-h-full items-center justify-center px-6">
-      <div className="w-full max-w-sm">
-        <h1 className="text-xl font-semibold tracking-tight">登录</h1>
-        <p className="mt-1 text-sm text-muted-foreground">使用平台账号登录。</p>
-        <Form {...form}>
-          <form
-            data-testid="login-form"
-            onSubmit={form.handleSubmit(submit)}
-            className="mt-6 flex flex-col gap-4"
-          >
-            <FormField
-              control={form.control}
-              name="username"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>用户名</FormLabel>
-                  <FormControl>
-                    <Input autoComplete="username" autoFocus {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="password"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>密码</FormLabel>
-                  <FormControl>
-                    <Input type="password" autoComplete="current-password" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <Button type="submit" disabled={login.isPending} className="mt-2">
-              {login.isPending ? "登录中" : "登录"}
-            </Button>
-          </form>
-        </Form>
+    <div className="grid min-h-svh lg:grid-cols-2">
+      <div className="hidden flex-col justify-between border-r bg-muted p-10 lg:flex">
+        <div className="flex items-center gap-2 text-lg font-medium">
+          <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <Boxes className="size-4" />
+          </div>
+          DDD Base
+        </div>
+        <div className="space-y-4">
+          <p className="text-lg font-medium">轻量 DDD 全栈基座</p>
+          <ul className="space-y-2 text-sm text-muted-foreground">
+            {FEATURES.map((feature) => (
+              <li key={feature} className="flex gap-2">
+                <span aria-hidden="true">-</span>
+                {feature}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          FastAPI + SQLAlchemy 2.0 / React + shadcn/ui
+        </p>
+      </div>
+
+      <div className="flex items-center justify-center p-6">
+        <div className="mx-auto flex w-full max-w-sm flex-col gap-6">
+          <div className="flex items-center gap-2 lg:hidden">
+            <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <Boxes className="size-4" />
+            </div>
+            <span className="text-lg font-medium">DDD Base</span>
+          </div>
+          <div className="flex flex-col gap-1">
+            <h1 className="text-lg font-semibold tracking-tight">登录</h1>
+            <p className="text-sm text-muted-foreground">输入用户名和密码进入系统</p>
+          </div>
+          <UserAuthForm />
+          {import.meta.env.DEV && (
+            <p className="text-xs text-muted-foreground">
+              开发环境默认账号 admin / admin123, 首次登录后请修改密码。
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );

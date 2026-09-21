@@ -79,7 +79,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Users */
+        /**
+         * List Users
+         * @description 服务端分页 / 过滤 / 排序: ?q=&is_active=&role=a&role=b&sort=username&order=desc&limit=&offset=
+         */
         get: operations["list_users_api_v1_users_get"];
         put?: never;
         /** Create User */
@@ -165,7 +168,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Roles */
+        /**
+         * List Roles
+         * @description 服务端分页 / 过滤 / 排序: ?q=&is_system=&sort=code&order=asc&limit=&offset=
+         */
         get: operations["list_roles_api_v1_roles_get"];
         put?: never;
         /** Create Role */
@@ -400,6 +406,11 @@ export interface components {
             /** Description */
             description?: string | null;
         };
+        /**
+         * SortOrder
+         * @enum {string}
+         */
+        SortOrder: "asc" | "desc";
         /** TokenResponse */
         TokenResponse: {
             /** Access Token */
@@ -600,6 +611,11 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                sort?: ("id" | "username" | "display_name" | "is_active" | "created_at") | null;
+                order?: components["schemas"]["SortOrder"];
+                q?: string | null;
+                is_active?: boolean | null;
+                role?: string[];
             };
             header?: never;
             path?: never;
@@ -799,6 +815,10 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                sort?: ("id" | "code" | "name" | "created_at") | null;
+                order?: components["schemas"]["SortOrder"];
+                q?: string | null;
+                is_system?: boolean | null;
             };
             header?: never;
             path?: never;

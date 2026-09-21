@@ -26,5 +26,6 @@
       "@biomejs/biome",
       "esbuild"
     ]
-  }
+  },
+  "packageManager": "pnpm@10.33.0"
 }

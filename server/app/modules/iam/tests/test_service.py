@@ -7,7 +7,14 @@ import pytest
 from app.modules.iam.application.auth_service import AuthService
 from app.modules.iam.application.permission_service import PermissionService
 from app.modules.iam.application.role_service import RoleService
-from app.modules.iam.application.schemas import LoginRequest, RoleCreate, RolePermissionsUpdate, UserCreate
+from app.modules.iam.application.schemas import (
+    LoginRequest,
+    RoleCreate,
+    RoleListQuery,
+    RolePermissionsUpdate,
+    UserCreate,
+    UserListQuery,
+)
 from app.modules.iam.application.user_service import UserService
 from app.modules.iam.domain.exceptions import (
     InactiveUserError,
@@ -41,11 +48,19 @@ class InMemoryUserRepository:
     async def get_by_username(self, username: str) -> User | None:
         return next((u for u in self.items.values() if u.username == username), None)
 
-    async def list(self, limit: int, offset: int) -> Sequence[User]:
-        return list(self.items.values())[offset : offset + limit]
+    def _filtered(self, query: UserListQuery) -> list[User]:
+        users = list(self.items.values())
+        if query.q:
+            users = [u for u in users if query.q in u.username or query.q in u.display_name]
+        if query.is_active is not None:
+            users = [u for u in users if u.is_active is query.is_active]
+        return users
 
-    async def count(self) -> int:
-        return len(self.items)
+    async def list(self, query: UserListQuery) -> Sequence[User]:
+        return self._filtered(query)[query.offset : query.offset + query.limit]
+
+    async def count(self, query: UserListQuery) -> int:
+        return len(self._filtered(query))
 
     async def remove(self, user: User) -> None:
         self.items.pop(user.id, None)
@@ -72,11 +87,17 @@ class InMemoryRoleRepository:
     async def get_by_codes(self, codes: Sequence[str]) -> Sequence[Role]:
         return [r for r in self.items.values() if r.code in codes]
 
-    async def list(self, limit: int, offset: int) -> Sequence[Role]:
-        return list(self.items.values())[offset : offset + limit]
+    def _filtered(self, query: RoleListQuery) -> list[Role]:
+        roles = list(self.items.values())
+        if query.q:
+            roles = [r for r in roles if query.q in r.code or query.q in r.name]
+        return roles
 
-    async def count(self) -> int:
-        return len(self.items)
+    async def list(self, query: RoleListQuery) -> Sequence[Role]:
+        return self._filtered(query)[query.offset : query.offset + query.limit]
+
+    async def count(self, query: RoleListQuery) -> int:
+        return len(self._filtered(query))
 
     async def count_holders(self, role_id: int) -> int:
         return self.holders.get(role_id, 0)
@@ -203,3 +224,13 @@ async def test_should_reject_unknown_role_code_on_create(user_service: UserServi
         await user_service.create(
             UserCreate(username="alice", display_name="A", password="pw123456", role_codes=["ghost"])
         )
+
+
+async def test_should_filter_and_page_users(user_service: UserService) -> None:
+    for name in ("alice", "alina", "bob"):
+        await user_service.create(UserCreate(username=name, display_name=name.title(), password="pw123456"))
+
+    page = await user_service.list_page(UserListQuery(q="ali", limit=1, offset=1))
+
+    assert page.total == 2
+    assert [u.username for u in page.items] == ["alina"]

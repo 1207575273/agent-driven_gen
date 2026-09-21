@@ -1,14 +1,9 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
-// React 18: ref 需经 forwardRef 透传给原生 input(react-hook-form 与 Slot 都依赖它)
-const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(function Input(
-  { className, type, ...props },
-  ref,
-) {
+function Input({ className, type, ...props }: React.ComponentProps<"input">) {
   return (
     <input
-      ref={ref}
       type={type}
       data-slot="input"
       className={cn(
@@ -20,6 +15,6 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
       {...props}
     />
   )
-})
+}
 
 export { Input }

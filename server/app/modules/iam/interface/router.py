@@ -1,5 +1,7 @@
 """iam 路由: /auth /users /roles /permissions。只用 GET / POST; 守卫用权限码。"""
 
+from typing import Annotated
+
 from fastapi import APIRouter, Query, status
 
 from app.modules.iam.application.schemas import (
@@ -8,11 +10,13 @@ from app.modules.iam.application.schemas import (
     MePublic,
     PermissionPublic,
     RoleCreate,
+    RoleListQuery,
     RolePermissionsUpdate,
     RolePublic,
     RoleUpdate,
     TokenResponse,
     UserCreate,
+    UserListQuery,
     UserPublic,
     UserRolesUpdate,
     UserUpdate,
@@ -20,7 +24,7 @@ from app.modules.iam.application.schemas import (
 from app.modules.iam.domain.permissions import ROLE_READ, ROLE_WRITE, USER_READ, USER_WRITE
 from app.modules.iam.interface.deps import AuthServiceDep, PermissionServiceDep, RoleServiceDep, UserServiceDep
 from app.modules.iam.interface.guards import CurrentUserDep, require_permissions
-from app.platform.pagination import DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT, Page
+from app.platform.pagination import Page
 
 router = APIRouter()
 
@@ -58,12 +62,9 @@ async def create_user(payload: UserCreate, service: UserServiceDep) -> UserPubli
 
 
 @users.get("", response_model=Page[UserPublic], dependencies=[require_permissions(USER_READ)])
-async def list_users(
-    service: UserServiceDep,
-    limit: int = Query(DEFAULT_PAGE_LIMIT, ge=1, le=MAX_PAGE_LIMIT),
-    offset: int = Query(0, ge=0),
-) -> Page[UserPublic]:
-    return await service.list_page(limit, offset)
+async def list_users(params: Annotated[UserListQuery, Query()], service: UserServiceDep) -> Page[UserPublic]:
+    """服务端分页 / 过滤 / 排序: ?q=&is_active=&role=a&role=b&sort=username&order=desc&limit=&offset="""
+    return await service.list_page(params)
 
 
 @users.get("/{user_id}", response_model=UserPublic, dependencies=[require_permissions(USER_READ)])
@@ -99,12 +100,9 @@ async def create_role(payload: RoleCreate, service: RoleServiceDep) -> RolePubli
 
 
 @roles.get("", response_model=Page[RolePublic], dependencies=[require_permissions(ROLE_READ)])
-async def list_roles(
-    service: RoleServiceDep,
-    limit: int = Query(DEFAULT_PAGE_LIMIT, ge=1, le=MAX_PAGE_LIMIT),
-    offset: int = Query(0, ge=0),
-) -> Page[RolePublic]:
-    return await service.list_page(limit, offset)
+async def list_roles(params: Annotated[RoleListQuery, Query()], service: RoleServiceDep) -> Page[RolePublic]:
+    """服务端分页 / 过滤 / 排序: ?q=&is_system=&sort=code&order=asc&limit=&offset="""
+    return await service.list_page(params)
 
 
 @roles.get("/{role_id}", response_model=RolePublic, dependencies=[require_permissions(ROLE_READ)])

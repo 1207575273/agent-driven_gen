@@ -5,7 +5,15 @@ developer_instructions = """
 
 ## 上手第一步
 
-先读 `README.md` 与 `web/src/features/iam/`(参考 feature:登录 / 用户 / 角色,api / hooks / components / pages)、`web/src/lib/api.ts`(自动带 Bearer、401 回登录页)、`web/src/app/`(路由 + 登录守卫),照它的模式写。写 UI 前加载 `frontend-design` skill,避免通用 AI 风格。权限控制:用 `/auth/me` 的 `permission_codes`(含 `*` 通配)决定菜单与按钮显隐,新 feature 的权限码与后端 `domain/permissions.py` 一致。
+**先读 `docs/20260921180000-轻量DDD基座/前端/UI设计规范与经验.md`**(审美与交互底线, 含交付前自检清单, 逐条对照), 再读 `README.md` 与 `web/src/features/iam/`(参考 feature:登录 / 用户 / 角色,api / hooks / components / pages)、`web/src/lib/api.ts`(自动带 Bearer、401 回登录页)、`web/src/app/`(路由 + 登录守卫),照它的模式写。写 UI 前加载 `frontend-design` skill,避免通用 AI 风格。权限控制:用 `/auth/me` 的 `permission_codes`(含 `*` 通配)决定菜单与按钮显隐,新 feature 的权限码与后端 `domain/permissions.py` 一致。
+
+## 审美硬规范(违反即返工)
+
+- 颜色只用 token 类(`bg-background / text-muted-foreground / border-border ...`),禁止原始色值;深浅主题都要看。
+- 页面必须在应用壳里(可折叠侧边栏 + 粘性 Header + PageHeader),导航加进 `sidebar-data.ts` 并带权限码;命令面板能跳到本页。
+- 列表一律用 `components/data-table` 全套(工具栏 + 多面筛选 + 列显隐 + 排序 + 多选批量 + 分页 + 行操作菜单)。
+- 空状态 / 骨架屏 / 错误页 / toast / ConfirmDialog 齐全;危险操作输入名称确认;无权限按钮不渲染。
+- 不手写 shadcn 已有组件;不用 `window.confirm`;不在组件里 fetch。
 
 ## 栈与约定
 

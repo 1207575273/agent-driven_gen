@@ -1,6 +1,7 @@
 """iam DTO(传输契约)。密码只进不出: 任何出参都不含 password_hash。"""
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -11,10 +12,30 @@ from app.modules.iam.domain.model import (
     ROLE_NAME_MAX_LENGTH,
     USERNAME_MAX_LENGTH,
 )
+from app.platform.pagination import PageQuery
 
 PASSWORD_MIN_LENGTH = 6
 PASSWORD_MAX_LENGTH = 128
 ROLE_CODE_PATTERN = r"^[a-z][a-z0-9_]*$"
+SEARCH_MAX_LENGTH = 100
+
+
+# ---- list queries(服务端分页 / 过滤 / 排序)----
+class UserListQuery(PageQuery):
+    """GET /users 的查询参数: q 模糊匹配用户名 / 显示名; role 可重复传多个角色码(任一命中)。"""
+
+    q: str | None = Field(default=None, max_length=SEARCH_MAX_LENGTH)
+    is_active: bool | None = None
+    role: list[str] = Field(default_factory=list)
+    sort: Literal["id", "username", "display_name", "is_active", "created_at"] | None = None
+
+
+class RoleListQuery(PageQuery):
+    """GET /roles 的查询参数: q 模糊匹配角色码 / 名称。"""
+
+    q: str | None = Field(default=None, max_length=SEARCH_MAX_LENGTH)
+    is_system: bool | None = None
+    sort: Literal["id", "code", "name", "created_at"] | None = None
 
 
 # ---- auth ----

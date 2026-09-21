@@ -45,8 +45,21 @@ export default defineConfig({
           ) {
             return "vendor-react";
           }
-          if (id.includes("/node_modules/radix-ui") || id.includes("/node_modules/@radix-ui")) {
+          // cmdk 内部依赖 @radix-ui/react-dialog, 与 radix 放一起, 否则 vendor 与 vendor-radix 互相引用成环
+          if (
+            id.includes("/node_modules/radix-ui") ||
+            id.includes("/node_modules/@radix-ui") ||
+            id.includes("/node_modules/cmdk")
+          ) {
             return "vendor-radix";
+          }
+          // recharts 及其 d3 依赖只有工作台用到, 单独拆开, 其他页面不用背这一块
+          if (
+            /[\\/]node_modules[\\/](recharts|d3-[a-z-]+|victory-vendor|internmap|delaunator|robust-predicates)[\\/]/.test(
+              id,
+            )
+          ) {
+            return "vendor-charts";
           }
           if (id.includes("/node_modules/@tanstack/")) {
             return "vendor-tanstack";

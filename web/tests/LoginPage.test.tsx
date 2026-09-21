@@ -1,75 +1,77 @@
+import { LoginPage } from "@/features/iam/pages/LoginPage";
 import { authToken } from "@/lib/auth-token";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LoginPage } from "../src/features/iam/pages/LoginPage";
-import { jsonResponse, renderWithProviders } from "./utils";
-
-let fetchMock: ReturnType<typeof vi.fn>;
-
-beforeEach(() => {
-  authToken.clear();
-  fetchMock = vi.fn(async (request: Request) => {
-    const url = new URL(request.url);
-    if (url.pathname === "/api/v1/auth/login" && request.method === "POST") {
-      const body = JSON.parse(await request.clone().text()) as { password: string };
-      if (body.password !== "admin123") {
-        return jsonResponse(
-          { detail: "invalid username or password", code: "invalid_credentials" },
-          401,
-        );
-      }
-      return jsonResponse({
-        access_token: "tok-123",
-        token_type: "bearer",
-        expires_in_minutes: 480,
-      });
-    }
-    throw new Error(`unhandled fetch: ${request.method} ${url.pathname}`);
-  });
-  vi.stubGlobal("fetch", fetchMock);
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  authToken.clear();
-});
+import { mockFetch } from "./mock-fetch";
+import { ProbeRoutes, jsonResponse, renderWithProviders } from "./utils";
 
 describe("LoginPage", () => {
-  it("should show validation errors and not call login when fields are empty", async () => {
+  beforeEach(() => {
+    authToken.clear();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    authToken.clear();
+  });
+
+  it("should_show_validation_errors_when_submitting_empty_form", async () => {
+    const fetchMock = mockFetch({});
     renderWithProviders(<LoginPage />, "/login");
 
-    fireEvent.submit(screen.getByTestId("login-form"));
+    await userEvent.click(screen.getByRole("button", { name: "登录" }));
 
     expect(await screen.findByText("请输入用户名")).toBeInTheDocument();
     expect(screen.getByText("请输入密码")).toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock.calls).toHaveLength(0);
   });
 
-  it("should POST /auth/login and store the token on success", async () => {
-    renderWithProviders(<LoginPage />, "/login");
+  it("should_store_token_and_redirect_when_login_succeeds", async () => {
+    const fetchMock = mockFetch({
+      "POST /api/v1/auth/login": () => ({
+        access_token: "jwt-token",
+        token_type: "bearer",
+        expires_in_minutes: 60,
+      }),
+    });
+    renderWithProviders(<ProbeRoutes element={<LoginPage />} />, "/login");
 
-    fireEvent.change(screen.getByLabelText("用户名"), { target: { value: "admin" } });
-    fireEvent.change(screen.getByLabelText("密码"), { target: { value: "admin123" } });
-    fireEvent.submit(screen.getByTestId("login-form"));
+    await userEvent.type(screen.getByLabelText("用户名"), "admin");
+    await userEvent.type(screen.getByLabelText("密码"), "admin123");
+    await userEvent.click(screen.getByRole("button", { name: "登录" }));
 
-    await waitFor(() => expect(authToken.get()).toBe("tok-123"));
-    const request = fetchMock.mock.calls[0]?.[0] as Request;
-    expect(request.method).toBe("POST");
-    expect(new URL(request.url).pathname).toBe("/api/v1/auth/login");
-    expect(JSON.parse(await request.clone().text())).toEqual({
+    await waitFor(() => expect(authToken.get()).toBe("jwt-token"));
+    expect(fetchMock.find("POST", "/api/v1/auth/login")?.body).toEqual({
       username: "admin",
       password: "admin123",
     });
+    // 已持有令牌时 LoginPage 自己会跳到 /, 探针路径应变化
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/"));
   });
 
-  it("should keep token empty when credentials are rejected", async () => {
+  it("should_show_backend_detail_when_credentials_are_wrong", async () => {
+    mockFetch({
+      "POST /api/v1/auth/login": () =>
+        jsonResponse({ detail: "用户名或密码错误", code: "invalid_credentials" }, 401),
+    });
     renderWithProviders(<LoginPage />, "/login");
 
-    fireEvent.change(screen.getByLabelText("用户名"), { target: { value: "admin" } });
-    fireEvent.change(screen.getByLabelText("密码"), { target: { value: "wrong" } });
-    fireEvent.submit(screen.getByTestId("login-form"));
+    await userEvent.type(screen.getByLabelText("用户名"), "admin");
+    await userEvent.type(screen.getByLabelText("密码"), "wrong");
+    await userEvent.click(screen.getByRole("button", { name: "登录" }));
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    await waitFor(() => expect(authToken.get()).toBeNull());
+    expect(await screen.findByText("用户名或密码错误")).toBeInTheDocument();
+    expect(authToken.get()).toBeNull();
+  });
+
+  it("should_toggle_password_visibility_when_clicking_eye_button", async () => {
+    mockFetch({});
+    renderWithProviders(<LoginPage />, "/login");
+    const input = screen.getByLabelText("密码");
+    expect(input).toHaveAttribute("type", "password");
+
+    await userEvent.click(screen.getByRole("button", { name: "显示密码" }));
+
+    expect(input).toHaveAttribute("type", "text");
   });
 });

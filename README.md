@@ -90,7 +90,9 @@ docs/                          任务文档; 架构单一事实源在 docs/20260
 - **建模在 domain,DB 层是迁移**:`domain/model.py` 是逻辑模型单一来源,`alembic revision --autogenerate` 推导物理表,`migrations/` 是数据库的真实历史。
 - **事务边界只在 `UnitOfWork.commit()`**;**异常**由全局处理器映射为 `{detail, code}`(400 / 401 / 403 / 404 / 409)。
 
-**HTTP 只用 GET / POST**:列表 `?limit=&offset=` 返回 `Page[T]`;更新 `POST /{id}/update`,动作 `POST /{id}/<动作>`,删除 `POST /{id}/delete`。
+**HTTP 只用 GET / POST**:更新 `POST /{id}/update`,动作 `POST /{id}/<动作>`,删除 `POST /{id}/delete`。
+
+**列表一律服务端分页 / 过滤 / 排序**:查询参数是一个继承 `platform.pagination.PageQuery` 的 DTO(`limit / offset / sort / order` + 模块自己的过滤字段,如 `q / is_active / role`),路由写 `params: Annotated[UserListQuery, Query()]`;`sort` 用 `Literal[...]` 白名单,非法值 422;仓储的 `list(query)` 与 `count(query)` 共用同一组过滤条件,返回 `Page[T] = {items, total, limit, offset}`。前端表格用 manual 模式把状态映射成这些参数并同步到 URL。
 
 ## RBAC(iam 模块)
 
@@ -145,6 +147,7 @@ pnpm check                              # 4. 全绿才算完成
 
 ## 前端约定
 
+- **审美与交互底线**见 `docs/20260921180000-轻量DDD基座/前端/UI设计规范与经验.md`(从 shadcn-admin 等高星项目学来的规范 + 交付前自检清单),写页面前先读。
 - 目录按 feature 切,与后端模块同名;`src/app/` 放路由 / 布局 / providers / 登录守卫。
 - 接口类型来自 `src/client/schema.d.ts`,调用走 `src/lib/api.ts`(openapi-fetch + `unwrap()`,自动附带 Bearer,401 清 token 回登录页),**不手写接口类型**。
 - 服务端数据只走 React Query;`/auth/me` 的 `permission_codes` 决定菜单与按钮显隐。
@@ -157,6 +160,8 @@ pnpm check            # = check:server + check:web
 pnpm check:server     # ruff + mypy(strict) + pytest(覆盖率 >= 80%)
 pnpm check:web        # biome + tsc + vitest
 ```
+
+GitHub Actions(`.github/workflows/ci.yml`)在 push main / PR 时跑同样的三道闸门,外加 `deploy/Dockerfile` 构建验证;用 GitHub 托管 runner,私有仓库 Free 计划每月 2000 分钟免费。
 
 后端测试夹具:`client`(匿名)、`admin_client`(平台管理员)、`member_client`(无管理权限),用真实 JWT 走真实守卫。平台层测试在 `server/tests/`,模块测试就近在 `modules/<name>/tests/`。
 

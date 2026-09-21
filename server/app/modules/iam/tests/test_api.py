@@ -171,3 +171,54 @@ async def test_should_protect_system_role_and_held_role_from_deletion(admin_clie
 
 async def test_should_validate_role_code_format(admin_client: AsyncClient) -> None:
     assert (await admin_client.post(ROLES, json={"code": "Bad Code", "name": "X"})).status_code == 422
+
+
+# ---- server-side list query ----
+async def test_should_filter_users_by_query_status_and_role(admin_client: AsyncClient) -> None:
+    await admin_client.post(USERS, json={"username": "carol", "display_name": "Carol Lee", "password": "pw123456"})
+    await admin_client.post(
+        USERS, json={"username": "dave", "display_name": "Dave", "password": "pw123456", "role_codes": ["member"]}
+    )
+    dave_id = (await admin_client.get(f"{USERS}?q=dave")).json()["items"][0]["id"]
+    await admin_client.post(f"{USERS}/{dave_id}/update", json={"is_active": False})
+
+    by_q = (await admin_client.get(f"{USERS}?q=Lee")).json()
+    by_status = (await admin_client.get(f"{USERS}?is_active=false")).json()
+    by_role = (await admin_client.get(f"{USERS}?role=member")).json()
+    combined = (await admin_client.get(f"{USERS}?role=member&is_active=true")).json()
+
+    assert [u["username"] for u in by_q["items"]] == ["carol"]
+    assert [u["username"] for u in by_status["items"]] == ["dave"]
+    assert {u["username"] for u in by_role["items"]} == {"bob", "dave"}
+    assert [u["username"] for u in combined["items"]] == ["bob"]
+    assert by_role["total"] == 2
+
+
+async def test_should_sort_users_and_keep_total_across_pages(admin_client: AsyncClient) -> None:
+    for name in ("zed", "amy"):
+        await admin_client.post(USERS, json={"username": name, "display_name": name, "password": "pw123456"})
+
+    desc = (await admin_client.get(f"{USERS}?sort=username&order=desc&limit=2&offset=0")).json()
+    page2 = (await admin_client.get(f"{USERS}?sort=username&order=desc&limit=2&offset=2")).json()
+
+    assert [u["username"] for u in desc["items"]] == ["zed", "bob"]
+    assert [u["username"] for u in page2["items"]] == ["amy", "admin"]
+    assert desc["total"] == page2["total"] == 4
+
+
+async def test_should_reject_unknown_sort_field_and_unknown_query_param(admin_client: AsyncClient) -> None:
+    assert (await admin_client.get(f"{USERS}?sort=password_hash")).status_code == 422
+    assert (await admin_client.get(f"{USERS}?limit=0")).status_code == 422
+    assert (await admin_client.get(f"{ROLES}?sort=nope")).status_code == 422
+
+
+async def test_should_filter_roles_by_query(admin_client: AsyncClient) -> None:
+    await admin_client.post(ROLES, json={"code": "auditor", "name": "审计员"})
+
+    by_code = (await admin_client.get(f"{ROLES}?q=audit")).json()
+    by_name = (await admin_client.get(f"{ROLES}?q=管理员")).json()
+    system_only = (await admin_client.get(f"{ROLES}?is_system=true&sort=code")).json()
+
+    assert [r["code"] for r in by_code["items"]] == ["auditor"]
+    assert [r["code"] for r in by_name["items"]] == ["platform_admin"]
+    assert [r["code"] for r in system_only["items"]] == ["member", "platform_admin"]

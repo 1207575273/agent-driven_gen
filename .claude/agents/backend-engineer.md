@@ -18,7 +18,7 @@ color: blue
 每个业务模块 `server/app/modules/<name>/` 固定四层:
 
 - **domain/**:`model.py`(SQLAlchemy 2.0 声明式实体,业务规则与状态流转写在实体方法里;**0 物理外键**,关联用 `relationship(primaryjoin="A.id == foreign(B.a_id)")` 声明,关联列建索引)、`permissions.py`(本模块权限码 `PermissionDef("ticket:read", ...)`)、`exceptions.py`(继承平台 `DomainError`)、`repository.py`(仓储 `Protocol`)。不 import FastAPI、不 import DTO。
-- **application/**:`schemas.py`(Pydantic DTO:Create / Update / Public,Public 用 `from_attributes=True`)、`service.py`(一个方法一个用例,取实体 -> 调实体方法 -> 仓储 -> `await uow.commit()` -> 映射 DTO 返回)、`jobs.py`(可选,定时任务)。不写 SQL、不 import FastAPI。
+- **application/**:`schemas.py`(Pydantic DTO:Create / Update / Public,Public 用 `from_attributes=True`;列表查询 `XxxListQuery(PageQuery)`,过滤字段 + `sort: Literal[...]` 白名单,列表一律服务端分页 / 过滤 / 排序,仓储 `list(query)` / `count(query)` 共用过滤条件)、`service.py`(一个方法一个用例,取实体 -> 调实体方法 -> 仓储 -> `await uow.commit()` -> 映射 DTO 返回)、`jobs.py`(可选,定时任务)。不写 SQL、不 import FastAPI。
 - **infrastructure/**:`repository.py`(仓储的 SQLAlchemy 实现,只 flush 不 commit)。
 - **interface/**:`router.py`(薄控制器,只收参 / 调 service / 返 DTO,不 try/except;每条路由 `dependencies=[require_permissions(TICKET_READ)]`,守卫从 `app.modules.iam.interface.guards` import)、`deps.py`(`uow -> repository -> service` 装配)。
 - 删父记录前在应用服务里显式检查子记录(仓储加 `count_xxx`),不靠数据库级联。

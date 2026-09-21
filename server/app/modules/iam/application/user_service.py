@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 
-from app.modules.iam.application.schemas import UserCreate, UserPublic, UserRolesUpdate, UserUpdate
+from app.modules.iam.application.schemas import UserCreate, UserListQuery, UserPublic, UserRolesUpdate, UserUpdate
 from app.modules.iam.domain.exceptions import UsernameTakenError
 from app.modules.iam.domain.model import Role, User
 from app.modules.iam.domain.repository import RoleRepository, UserRepository
@@ -32,10 +32,12 @@ class UserService:
     async def get(self, user_id: int) -> UserPublic:
         return UserPublic.model_validate(await self._load(user_id))
 
-    async def list_page(self, limit: int, offset: int) -> Page[UserPublic]:
-        users = await self._users.list(limit, offset)
-        total = await self._users.count()
-        return Page(items=[UserPublic.model_validate(u) for u in users], total=total, limit=limit, offset=offset)
+    async def list_page(self, query: UserListQuery) -> Page[UserPublic]:
+        users = await self._users.list(query)
+        total = await self._users.count(query)
+        return Page(
+            items=[UserPublic.model_validate(u) for u in users], total=total, limit=query.limit, offset=query.offset
+        )
 
     async def update(self, user_id: int, payload: UserUpdate) -> UserPublic:
         user = await self._load(user_id)
