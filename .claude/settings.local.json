@@ -1,6 +1,5 @@
 {
   "permissions": {
-    "defaultMode": "acceptEdits",
     "allow": [
       "Bash(*)",
       "BashOutput",
@@ -21,17 +20,17 @@
       "TodoWrite",
       "ExitPlanMode",
       "Skill",
-      "SlashCommand"
+      "SlashCommand",
+      "Bash(uv sync *)",
+      "Bash(uv run *)",
+      "Bash(mkdir -p src/app src/components/ui src/lib src/client src/features/orders/components src/features/orders/pages src/pages)",
+      "Read(//d/A_landray_ws/AI_26_GEN/**)",
+      "Bash(cp /tmp/registry.bak server/app/modules/registry.py)",
+      "Bash(pnpm check:web)",
+      "Bash(pnpm --filter web build)",
+      "Bash(cd *)"
     ],
-    "ask": [
-      "Bash(rm:*)",
-      "Bash(rmdir:*)",
-      "Bash(unlink:*)",
-      "Bash(git rm:*)",
-      "Bash(del:*)",
-      "Bash(rd:*)",
-      "Bash(Remove-Item:*)"
-    ]
+    "defaultMode": "acceptEdits"
   },
   "enableAllProjectMcpServers": true
 }

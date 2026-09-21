@@ -1,0 +1,32 @@
+# =============================================================================
+# 公共配置(common): 所有 profile 共享的默认值。
+# profile 专属差异写到 application-{dev|test|prod}.yaml, 同名键深度覆盖本文件。
+# 当前 profile 由环境变量 APP_PROFILE 决定(默认 dev), 等价于 spring.profiles.active。
+# 环境变量可覆盖任意键: APP_<段>__<键>, 例 APP_DATABASE__URL、APP_LOGGING__LEVEL。
+# 支持占位符 ${ENV_NAME} / ${ENV_NAME:默认值}, 从环境变量取值。
+# =============================================================================
+
+server:
+  name: ddd-base
+  api_prefix: /api
+  # CORS 放行来源; 生产在 application-prod.yaml 收窄
+  cors_origins: ["*"]
+  # 是否暴露 /docs 与 /openapi.json
+  docs_enabled: true
+
+database:
+  url: sqlite+aiosqlite:///./dev.db
+  # 是否打印每条 SQL(经 sqlalchemy.engine logger)
+  echo_sql: false
+
+logging:
+  level: INFO
+  dir: logs
+  json_file: app.jsonl
+  rotation_when: H            # 滚动单位: H=小时
+  rotation_interval_hours: 8  # 每 8 小时滚动一份
+  backup_count: 30            # 保留份数: 3 份/天 * 10 天
+
+scheduler:
+  # 进程内定时任务(APScheduler)随应用起停
+  enabled: true

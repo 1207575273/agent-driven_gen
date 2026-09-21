@@ -1,0 +1,7 @@
+# 测试 profile: pytest 自动启用(见 conftest.py)。测试自建内存库, 这里只收敛噪音。
+logging:
+  level: WARNING
+  dir: logs
+
+scheduler:
+  enabled: false

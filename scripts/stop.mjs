@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 杀掉本项目占用的所有端口进程(dev / 生产均可)。
-// 读 ports.json 的全部候选端口, 找到占用 PID 并杀掉。
+// 读 ports.json 的 server / web 端口, 找到占用 PID 并杀掉。
 // 适用: 终端被关 / Ctrl+C 没杀干净 / 端口被残留进程占用。
 // 纯 Node 内置模块, 跨平台。用法: pnpm stop
 
@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const isWin = platform() === "win32";
 const cfg = JSON.parse(readFileSync(path.join(ROOT, "ports.json"), "utf8"));
-const ports = [...cfg.backend, ...cfg.frontend];
+const ports = [cfg.server, cfg.web];
 
 /** @param {number} port */
 function getPidsByPort(port) {

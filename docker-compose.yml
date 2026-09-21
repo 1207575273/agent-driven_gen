@@ -17,7 +17,7 @@
 services:
   app:
     build: .
-    container_name: agent-driven-gen
+    container_name: ddd-base
 
     # ---- 网络 ----
     ports:
@@ -27,16 +27,15 @@ services:
     # data: SQLite 数据库文件(dev.db), 换容器不丢数据
     # logs: 结构化日志(JSONL), 方便宿主机直接查看或采集
     volumes:
-      - app-data:/app/apps/back/data
-      - app-logs:/app/apps/back/logs
+      - app-data:/app/server/data
+      - app-logs:/app/server/logs
 
-    # ---- 环境变量(覆盖 apps/back/.env 默认值) ----
+    # ---- 环境变量(在 config/application-prod.yaml 之上覆盖) ----
     environment:
-      - APP_DATABASE_URL=sqlite+aiosqlite:///./data/dev.db   # 指向持久化卷内的库
-      - APP_LOGGING__SQL_ECHO=false                          # 生产关闭 SQL 回显
-      - APP_LOGGING__LEVEL=INFO                              # 日志级别(调试改 DEBUG)
-      # 生产收窄 CORS(取消注释改成你的域名):
-      # - APP_CORS_ORIGINS=["https://your.domain"]
+      - APP_PROFILE=prod                                     # 读 application-prod.yaml
+      # - DATABASE_URL=postgresql+asyncpg://u:p@db/app       # prod.yaml 的 ${DATABASE_URL:...} 占位符
+      # - LOG_LEVEL=DEBUG                                    # prod.yaml 的 ${LOG_LEVEL:INFO} 占位符
+      # - APP_SERVER__CORS_ORIGINS=["https://your.domain"]   # 任意键都可用 APP_<段>__<键> 覆盖
 
     # ---- 重启策略 ----
     # unless-stopped: 崩溃 / 宿主机重启后自动拉起; 手动 docker stop 不会自动重启

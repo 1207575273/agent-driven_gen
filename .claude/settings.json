@@ -22,15 +22,6 @@
       "ExitPlanMode",
       "Skill",
       "SlashCommand"
-    ],
-    "ask": [
-      "Bash(rm:*)",
-      "Bash(rmdir:*)",
-      "Bash(unlink:*)",
-      "Bash(git rm:*)",
-      "Bash(del:*)",
-      "Bash(rd:*)",
-      "Bash(Remove-Item:*)"
     ]
   },
   "enableAllProjectMcpServers": true

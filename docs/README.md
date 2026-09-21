@@ -43,9 +43,11 @@ docs/
 
 ```mermaid
 flowchart TD
-  Route["route 薄控制器<br/>api/v1"] --> Service["service 业务"]
-  Service --> Repo["repository 数据访问"]
-  Repo --> DB[(SQLite)]
+  Interface["interface 路由<br/>api/v1/orders"] --> Application["application 用例服务 + DTO"]
+  Application --> Domain["domain 实体 + 规则 + 仓储接口"]
+  Infra["infrastructure 仓储实现"] -. 实现 .-> Domain
+  Application --> UoW["platform.uow 事务边界"]
+  Infra --> DB[(SQLite / Postgres)]
 ```
 
 ### 流程图 / 时序图
@@ -53,15 +55,17 @@ flowchart TD
 ```mermaid
 sequenceDiagram
   participant C as 前端
-  participant R as route
-  participant S as service
-  participant D as repository
-  C->>R: POST /items
-  R->>S: create(dto)
-  S->>D: add + flush
-  D-->>S: item
-  S-->>R: ItemPublic
-  R-->>C: 200 JSON
+  participant R as interface.router
+  participant S as application.service
+  participant D as domain.Order
+  participant P as infrastructure.repository
+  C->>R: POST /orders
+  R->>S: create(OrderCreate)
+  S->>D: Order.place(...)
+  S->>P: add + flush
+  S->>S: uow.commit()
+  S-->>R: OrderPublic
+  R-->>C: 201 JSON
 ```
 
 ### 用例图(Mermaid 无原生类型, 用 flowchart 近似: 参与者 -> 用例)
@@ -69,10 +73,10 @@ sequenceDiagram
 ```mermaid
 flowchart LR
   用户((用户))
-  用户 --> UC1([新增条目])
-  用户 --> UC2([查看列表])
-  用户 --> UC3([更新条目])
-  用户 --> UC4([删除条目])
+  用户 --> UC1([下单])
+  用户 --> UC2([查看订单列表])
+  用户 --> UC3([确认 / 取消订单])
+  用户 --> UC4([删除订单])
 ```
 
 > 需要严格 UML 用例图时可改用 PlantUML(`@startuml` / `usecase`), 但要额外渲染; 母版默认优先 Mermaid。

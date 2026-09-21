@@ -5,10 +5,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "[INFO] 安装后端依赖 (uv sync)..."
-uv sync --directory "$ROOT/apps/back"
+uv sync --directory "$ROOT/server"
 
 echo "[INFO] 安装前端依赖 (pnpm install)..."
 (cd "$ROOT" && pnpm install)
 
-echo "[INFO] 启动 (端口见 ports.json, 自动探测空闲端口)..."
+echo "[INFO] 启动 (端口见 ports.json, 端口各一个, 被占用报错)..."
 (cd "$ROOT" && pnpm dev)

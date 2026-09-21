@@ -1,0 +1,7 @@
+# 开发 profile: 本地 SQLite, 回显 SQL, 日志 DEBUG。
+database:
+  url: sqlite+aiosqlite:///./dev.db
+  echo_sql: true
+
+logging:
+  level: DEBUG
