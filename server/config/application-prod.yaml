@@ -5,8 +5,13 @@ server:
   cors_origins: ["*"]
 
 database:
-  url: ${DATABASE_URL:sqlite+aiosqlite:///./data/app.db}
+  url: ${DATABASE_URL:sqlite+aiosqlite:///./data/prod.db}
   echo_sql: false
 
 logging:
   level: ${LOG_LEVEL:INFO}
+
+auth:
+  # 无默认值: 生产不注入 JWT_SECRET / ADMIN_PASSWORD 就拒绝启动
+  jwt_secret: ${JWT_SECRET}
+  bootstrap_admin_password: ${ADMIN_PASSWORD}

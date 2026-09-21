@@ -4,9 +4,11 @@
 
 ## 一、后端硬约束(`server/`)
 
-- **模块化单体 + 四层**:业务按限界上下文放 `app/modules/<name>/`,模块内固定 `domain / application / infrastructure / interface`,依赖只能向内;横切能力与工具函数放 `app/platform/`,平台层禁止 import 业务模块。模块在 `app/modules/registry.py` 登记,`node scripts/new-module.mjs <name>` 生成骨架。
+- **模块化单体 + 四层**:业务按限界上下文放 `app/modules/<name>/`,模块内固定 `domain / application / infrastructure / interface`,依赖只能向内;横切能力与工具函数放 `app/platform/`,平台层禁止 import 业务模块。模块在 `app/modules/registry.py` 的 `AVAILABLE` 登记,由配置 `modules.enabled` 决定启用哪些;`node scripts/new-module.mjs <name>` 生成骨架并自动登记两处。
 - **轻量 = 不做聚合根、不做领域事件、不做 CQRS**:domain 是单纯的核心建模(实体 + 不变量 + 状态流转 + 仓储 Protocol)。
-- **ORM = SQLAlchemy 2.0 声明式**,**DTO = Pydantic**(Create / Update / Public),建表走 Alembic。
+- **ORM = SQLAlchemy 2.0 声明式**(`domain/model.py` 是逻辑模型单一来源,`migrations/` 是物理 DB 历史),**DTO = Pydantic**(Create / Update / Public),建表走 Alembic。
+- **0 物理外键**:关联在 ORM 里用 `foreign()` 声明,关联列建索引,删父记录前应用层显式检查子记录。
+- **RBAC 由 `modules/iam` 提供**:模块在 `domain/permissions.py` 声明权限码并挂到 `Module(permissions=...)`;每条路由 `dependencies=[require_permissions(...)]`;测试用 `admin_client` / `member_client` 夹具。
 - **事务边界只在 `UnitOfWork.commit()`**,应用服务显式调用;仓储只 flush。
 - **只用 GET/POST**:更新 `POST /{id}/update`,状态流转 `POST /{id}/<动作>`,删除 `POST /{id}/delete`。
 - **异常**:抛 `platform.exceptions` 的 `DomainError / NotFoundError / ConflictError` 子类,全局处理器映射为 `{detail, code}`;禁吞异常。
@@ -26,4 +28,4 @@ Vite + React 18 + TS strict + Tailwind v4 + shadcn/ui。目录按 feature 切(�
 
 ## 五、Shell 约定
 
-本项目脚本(`run.sh`/`check.sh`/`trust.sh`)均为 bash。Windows 上执行命令优先用 **Git Bash** 语法(正斜杠路径、`set -euo pipefail`、Unix 工具链),不用 PowerShell cmdlet。想从 Git Bash 启动 Codex 可选 `./codex.sh`。
+本项目不再维护任何 `.sh` 脚本, 一律走根 `package.json` 的 pnpm 脚本(`dev / build / start / stop / check / gen:api / new:module / deploy:*`), 实现放 `scripts/*.mjs`。Windows 上执行命令优先用 **Git Bash** 语法(正斜杠路径、Unix 工具链),不用 PowerShell cmdlet。

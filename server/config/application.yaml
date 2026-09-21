@@ -15,7 +15,10 @@ server:
   docs_enabled: true
 
 database:
-  url: sqlite+aiosqlite:///./dev.db
+  # SQLite 一律放 server/data/<profile>.db(dev.db / test.db / prod.db), profile 文件各自覆盖文件名。
+  # WAL 模式下运行中会多出同名的 -wal(未合并的写入)和 -shm(共享内存索引)两个伴生文件,
+  # 属于数据库的一部分: 备份要三个一起拷, 删库要三个一起删; 进程正常退出后会自动合并回 .db。
+  url: sqlite+aiosqlite:///./data/dev.db
   # 是否打印每条 SQL(经 sqlalchemy.engine logger)
   echo_sql: false
 
@@ -30,3 +33,16 @@ logging:
 scheduler:
   # 进程内定时任务(APScheduler)随应用起停
   enabled: true
+
+modules:
+  # 启用的业务模块, 顺序即路由挂载顺序; 可用模块在 app/modules/registry.py 的 AVAILABLE 里登记
+  enabled: [iam]
+
+auth:
+  # 生产用环境变量 JWT_SECRET 注入(application-prod.yaml 里不给默认值, 缺了启动即失败)
+  jwt_secret: ${JWT_SECRET:dev-only-secret-change-me-before-going-to-prod}
+  jwt_algorithm: HS256
+  access_token_minutes: 480
+  # 种子迁移创建的平台管理员; 首次登录后请改密码
+  bootstrap_admin_username: admin
+  bootstrap_admin_password: ${ADMIN_PASSWORD:admin123}

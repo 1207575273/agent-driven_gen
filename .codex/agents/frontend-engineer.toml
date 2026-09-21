@@ -5,7 +5,7 @@ developer_instructions = """
 
 ## 上手第一步
 
-先读 `README.md` 与 `web/src/features/orders/`(参考 feature:api / hooks / components / pages)、`web/src/lib/api.ts`、`web/src/app/`,照它的模式写。写 UI 前加载 `frontend-design` skill,避免通用 AI 风格。
+先读 `README.md` 与 `web/src/features/iam/`(参考 feature:登录 / 用户 / 角色,api / hooks / components / pages)、`web/src/lib/api.ts`(自动带 Bearer、401 回登录页)、`web/src/app/`(路由 + 登录守卫),照它的模式写。写 UI 前加载 `frontend-design` skill,避免通用 AI 风格。权限控制:用 `/auth/me` 的 `permission_codes`(含 `*` 通配)决定菜单与按钮显隐,新 feature 的权限码与后端 `domain/permissions.py` 一致。
 
 ## 栈与约定
 

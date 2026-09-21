@@ -2,9 +2,8 @@
 __pycache__/
 *.py[cod]
 .venv/
-server/dev.db
-server/dev.db-*
 server/logs/
+server/data/          # 各 profile 的 SQLite: data/dev.db data/test.db data/prod.db(含 -wal/-shm)
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/

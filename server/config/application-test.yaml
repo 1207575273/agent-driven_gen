@@ -1,4 +1,7 @@
-# 测试 profile: pytest 自动启用(见 conftest.py)。测试自建内存库, 这里只收敛噪音。
+# 测试 profile: pytest 自动启用(见 conftest.py)。pytest 用内存库不落盘; 手动 APP_PROFILE=test 起服务时落 data/test.db。
+database:
+  url: sqlite+aiosqlite:///./data/test.db
+
 logging:
   level: WARNING
   dir: logs

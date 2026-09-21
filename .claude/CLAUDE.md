@@ -4,9 +4,11 @@
 
 ## 一、后端硬约束(`server/`)
 
-- **模块化单体 + 四层**:业务按限界上下文放 `app/modules/<name>/`,模块内固定 `domain / application / infrastructure / interface`,依赖只能向内(interface -> application -> domain <- infrastructure);横切能力与工具函数放 `app/platform/`,平台层禁止 import 业务模块。模块在 `app/modules/registry.py` 登记,`node scripts/new-module.mjs <name>` 生成骨架。
+- **模块化单体 + 四层**:业务按限界上下文放 `app/modules/<name>/`,模块内固定 `domain / application / infrastructure / interface`,依赖只能向内(interface -> application -> domain <- infrastructure);横切能力与工具函数放 `app/platform/`,平台层禁止 import 业务模块。模块在 `app/modules/registry.py` 的 `AVAILABLE` 登记,由配置 `modules.enabled` 决定启用哪些;`node scripts/new-module.mjs <name>` 生成骨架并自动登记两处。
 - **轻量 = 不做聚合根、不做领域事件、不做 CQRS**:domain 是单纯的核心建模(实体 + 不变量 + 状态流转 + 仓储 Protocol)。
-- **ORM = SQLAlchemy 2.0 声明式**(实体即 ORM 模型,字段只声明一次),**DTO = Pydantic**(Create / Update / Public),建表走 Alembic。
+- **ORM = SQLAlchemy 2.0 声明式**(实体即 ORM 模型,字段只声明一次;`domain/model.py` 是逻辑模型单一来源,`migrations/` 是物理 DB 历史),**DTO = Pydantic**(Create / Update / Public),建表走 Alembic。
+- **0 物理外键**:关联在 ORM 里用 `foreign()` 声明,关联列建索引,删父记录前应用层显式检查子记录,不靠数据库级联。
+- **RBAC 由 `modules/iam` 提供**:模块在 `domain/permissions.py` 用 `PermissionDef("resource:action")` 声明权限码并挂到 `Module(permissions=...)`;每条路由 `dependencies=[require_permissions(...)]`(从 `app.modules.iam.interface.guards` import);测试用 `admin_client` / `member_client` 夹具。
 - **事务边界只在 `UnitOfWork.commit()`**,应用服务显式调用;仓储只 flush,路由不碰事务。
 - **只用 GET/POST**:更新 `POST /{id}/update`,状态流转 `POST /{id}/<动作>`,删除 `POST /{id}/delete`。
 - **异常**:domain / application 抛 `platform.exceptions` 的 `DomainError / NotFoundError / ConflictError` 子类,全局处理器映射为 `{detail, code}`;禁吞异常。
@@ -22,4 +24,4 @@ Vite + React 18 + TS strict + Tailwind v4 + shadcn/ui(+ tw-animate-css)。目录
 
 ## 四、Agent 与运行
 
-**简单需求直接在主会话 / 主 Agent 干完,不启动这套流水线**;仅当多模块、需求模糊或工作量大时才拆到 agent:`需求 -> 架构 -> [后端 / 前端] -> 测试`(见 `.claude/agents/`)。走流水线时各 Agent 完成后尽量产出任务文档到 `docs/<YYYYMMDDHHMMSS-任务>/{需求,架构,前端,后端,测试}/`,成规模工作必留档并尽量配架构图/流程图/用例图(Mermaid);归集规范以 `docs/README.md` 为单一事实源。开发 `pnpm dev`(单端口,见 `ports.json`),生产 `pnpm build` + `pnpm start`(profile=prod,后端同源托管前端 + API),Docker 见 `docker-compose.yml`。提交遵循 Conventional Commits,作者 codeYang。
+**简单需求直接在主会话 / 主 Agent 干完,不启动这套流水线**;仅当多模块、需求模糊或工作量大时才拆到 agent:`需求 -> 架构 -> [后端 / 前端] -> 测试`(见 `.claude/agents/`)。走流水线时各 Agent 完成后尽量产出任务文档到 `docs/<YYYYMMDDHHMMSS-任务>/{需求,架构,前端,后端,测试}/`,成规模工作必留档并尽量配架构图/流程图/用例图(Mermaid);归集规范以 `docs/README.md` 为单一事实源。开发 `pnpm dev`(单端口,见 `ports.json`),生产 `pnpm build` + `pnpm start`(profile=prod,后端同源托管前端 + API),Docker 见 `deploy/`(`pnpm deploy:up`)。提交遵循 Conventional Commits,作者 codeYang。

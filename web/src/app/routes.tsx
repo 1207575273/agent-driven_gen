@@ -1,13 +1,20 @@
 import { RootLayout } from "@/app/layout";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RequireAuth } from "@/features/iam/auth/RequireAuth";
 import { Suspense, lazy } from "react";
 import { Route, Routes } from "react-router-dom";
 
-// feature 页面按路由懒加载: 每个 feature 一个 chunk, 首屏只下载布局与首页。
-// 新增 feature 时照 OrdersPage 的写法加一行 lazy + 一条 Route。
+// feature 页面按路由懒加载: 每个页面一个 chunk。
+// 新增 feature 时照 UsersPage 的写法加一行 lazy + 一条 Route(放在 RequireAuth 里)。
 const HomePage = lazy(() => import("@/pages/HomePage").then((m) => ({ default: m.HomePage })));
-const OrdersPage = lazy(() =>
-  import("@/features/orders/pages/OrdersPage").then((m) => ({ default: m.OrdersPage })),
+const LoginPage = lazy(() =>
+  import("@/features/iam/pages/LoginPage").then((m) => ({ default: m.LoginPage })),
+);
+const UsersPage = lazy(() =>
+  import("@/features/iam/pages/UsersPage").then((m) => ({ default: m.UsersPage })),
+);
+const RolesPage = lazy(() =>
+  import("@/features/iam/pages/RolesPage").then((m) => ({ default: m.RolesPage })),
 );
 const NotFoundPage = lazy(() =>
   import("@/pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })),
@@ -22,14 +29,22 @@ function PageFallback() {
   );
 }
 
-// 声明式路由。深链刷新的兜底在后端 SpaStaticFiles。
+// /login 公开; 其余全部在 RequireAuth 之内。深链刷新的兜底在后端 SpaStaticFiles。
 export function AppRoutes() {
   return (
     <Suspense fallback={<PageFallback />}>
       <Routes>
-        <Route element={<RootLayout />}>
+        <Route path="login" element={<LoginPage />} />
+        <Route
+          element={
+            <RequireAuth>
+              <RootLayout />
+            </RequireAuth>
+          }
+        >
           <Route index element={<HomePage />} />
-          <Route path="orders" element={<OrdersPage />} />
+          <Route path="users" element={<UsersPage />} />
+          <Route path="roles" element={<RolesPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

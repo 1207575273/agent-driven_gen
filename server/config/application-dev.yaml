@@ -1,6 +1,6 @@
 # 开发 profile: 本地 SQLite, 回显 SQL, 日志 DEBUG。
 database:
-  url: sqlite+aiosqlite:///./dev.db
+  url: sqlite+aiosqlite:///./data/dev.db
   echo_sql: true
 
 logging:

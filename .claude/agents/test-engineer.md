@@ -13,7 +13,7 @@ color: orange
 
 ## 上手第一步
 
-先读 `server/conftest.py`、`server/tests/`(平台层测试)、`server/app/modules/orders/tests/`(模块测试:test_domain / test_service / test_api / test_jobs)与 `web/tests/`,照它的模式写。
+先读 `server/conftest.py`、`server/tests/`(平台层测试)、`server/app/modules/iam/tests/`(模块测试:test_domain / test_service / test_api)与 `web/tests/`,照它的模式写。
 
 ## TDD 纪律
 
@@ -25,7 +25,7 @@ color: orange
 
 - 位置:平台层测试放 `server/tests/`;模块测试就近放 `server/app/modules/<name>/tests/`(pytest `testpaths` 两处都扫)。
 - profile:`conftest.py` 已把 `APP_PROFILE` 钉为 test(读 `config/application-test.yaml`)。
-- 夹具:`engine` / `session_factory`(内存 SQLite,StaticPool)、`uow`(测试用 UnitOfWork)、`client`(httpx AsyncClient,已覆盖 `get_uow`)。
+- 夹具:`engine` / `session_factory`(内存 SQLite,StaticPool)、`uow`(测试用 UnitOfWork)、`client`(匿名 httpx AsyncClient,已覆盖 `get_uow`)、`admin_client`(平台管理员,权限 `*`)、`member_client`(普通成员,无管理权限)。认证走真实 JWT 与真实守卫,不 mock。每个受保护接口至少有一条 401 / 403 断言。
 - **domain 层**:纯对象测试,不碰数据库(`test_domain.py`)。
 - **application 层**:内存仓储 + `FakeUnitOfWork` 替身,只验证用例编排(`test_service.py`)。
 - **interface 层**:`client` 夹具做集成测(`test_api.py`),断言状态码与 `{detail, code}` 错误体。
@@ -49,7 +49,7 @@ color: orange
 当需求是"自动化测试 / 端到端 / 浏览器自动化"时,用 **Playwright**。本 agent 已预载 `playwright` skill(playwright-cli),可直接用命令行驱动真实浏览器;写**正式回归 spec** 则用 `@playwright/test`(项目默认未装,按需 `pnpm add -D @playwright/test` + `npx playwright install`)。
 
 - **用途**:覆盖跨页面的关键用户旅程;单元 / 接口层能测的不上 E2E。
-- **放置**:`web/e2e/`,文件 `*.spec.ts`。
+- **放置**:根目录 `e2e/`,文件 `*.spec.ts`(见 `e2e/README.md`)。
 - **起被测环境**:`pnpm build && pnpm start`(生产同源单进程)或 `pnpm dev`;baseURL 用 `ports.json` 里的端口。
 - **最佳实践**:role/label 定位;web-first 断言,禁硬 `sleep`;页面对象组织;失败留 trace。
 - **克制**:E2E 慢且脆,精而不滥;pytest/Vitest 仍是主力与覆盖率闸门。

@@ -1,4 +1,4 @@
-"""迁移冒烟: 确认 Alembic upgrade head 能把空库建到位, 守住"启动即迁移"这条链。"""
+"""迁移冒烟: 空库 upgrade head 建出 iam 四张表, 种子迁移写入系统角色与初始管理员, 且幂等。"""
 
 import sqlite3
 from pathlib import Path
@@ -9,21 +9,24 @@ from app.platform.config import settings
 from app.platform.migrate import run_migrations_to_head
 
 
-def _table_names(db_path: Path) -> set[str]:
+def _query(db_path: Path, sql: str) -> list[tuple[object, ...]]:
     con = sqlite3.connect(db_path)
     try:
-        rows = con.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+        return con.execute(sql).fetchall()
     finally:
         con.close()
-    return {row[0] for row in rows}
 
 
-def test_should_create_order_tables_when_migrating_empty_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_should_create_iam_tables_and_seed_admin(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     db_path = tmp_path / "migrate.db"
     monkeypatch.setattr(settings.database, "url", f"sqlite+aiosqlite:///{db_path.as_posix()}")
 
     run_migrations_to_head()
+    run_migrations_to_head()  # 再跑一次不报错、不重复插入
 
-    tables = _table_names(db_path)
-    assert {"orders", "order_lines"} <= tables
-    assert "alembic_version" in tables  # 走的是迁移路径, 有版本记录(区别于 create_all)
+    tables = {row[0] for row in _query(db_path, "SELECT name FROM sqlite_master WHERE type='table'")}
+    assert {"users", "roles", "role_permissions", "user_roles", "alembic_version"} <= tables
+    assert _query(db_path, "SELECT code FROM roles ORDER BY code") == [("member",), ("platform_admin",)]
+    assert _query(db_path, "SELECT permission_code FROM role_permissions") == [("*",)]
+    assert _query(db_path, "SELECT username, is_active FROM users") == [(settings.auth.bootstrap_admin_username, 1)]
+    assert _query(db_path, "SELECT COUNT(*) FROM user_roles") == [(1,)]

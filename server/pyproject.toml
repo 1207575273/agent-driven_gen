@@ -1,26 +1,42 @@
 [project]
 name = "ddd-base-server"
 version = "0.1.0"
-description = "轻量 DDD 基座后端: FastAPI + SQLAlchemy 2.0 + Alembic + YAML profile 配置"
+description = "轻量 DDD 基座后端: FastAPI + SQLAlchemy 2.0 + Alembic + YAML profile 配置 + RBAC"
 requires-python = ">=3.12"
 dependencies = [
     # ---- 核心 Web 栈 ----
     "fastapi>=0.115",
     "sqlalchemy[asyncio]>=2.0.36",
-    "aiosqlite>=0.20",          # SQLite 异步驱动(默认库); 换 Postgres 加 asyncpg 并改 database.url
+    "aiosqlite>=0.20",           # SQLite 异步驱动(默认库)
+    "asyncpg>=0.30",             # PostgreSQL 异步驱动: 切库只改 DATABASE_URL, 不用再装
     "uvicorn[standard]>=0.32",
     "alembic>=1.14",
     "pydantic-settings>=2.6",
-    "pyyaml>=6.0",              # application.yaml 分 profile 配置
-    # ---- 常用工具包(基座预置, 按需删减)----
-    "httpx>=0.28",              # 调外部 HTTP 服务(测试客户端亦复用)
-    "orjson>=3.10",            # 更快的 JSON 序列化(按需使用)
-    "structlog>=24.4",         # 结构化日志
-    "tenacity>=9.0",           # 重试 / 退避
-    "python-multipart>=0.0.12",  # FastAPI 表单 / 文件上传支持
-    "email-validator>=2.2",    # 启用 Pydantic EmailStr 校验
-    # ---- 定时任务 ----
-    "apscheduler>=3.10",       # 进程内定时调度(AsyncIOScheduler, 随 lifespan 起停)
+    "pyyaml>=6.0",               # application.yaml 分 profile 配置
+    # ---- 认证 ----
+    "pyjwt>=2.9",                # 访问令牌
+    "pwdlib[argon2]>=0.2",       # 密码哈希(argon2id)
+    # ---- 通用工具 ----
+    "httpx>=0.28",               # 调外部 HTTP 服务 / 爬虫请求(测试客户端亦复用)
+    "tenacity>=9.0",             # 重试 / 退避
+    "orjson>=3.10",              # 更快的 JSON
+    "structlog>=24.4",           # 结构化日志
+    "jinja2>=3.1",               # 模板: 报表 / 邮件 / 文本生成
+    "aiofiles>=24.1",            # 异步文件读写(上传 / 导出)
+    "python-multipart>=0.0.12",  # FastAPI 表单 / 文件上传
+    "email-validator>=2.2",      # Pydantic EmailStr
+    "apscheduler>=3.10",         # 进程内定时任务
+    # ---- 数据处理 ----
+    "pandas>=2.2",               # 数据分析 / 清洗 / 导入导出
+    "numpy>=2.0",                # pandas 底座, 数值计算
+    "openpyxl>=3.1",             # Excel 读写(也是 pandas 的 xlsx 引擎)
+    # ---- 爬虫 / 网页解析 ----
+    "beautifulsoup4>=4.12",      # HTML 解析(容错好, 上手快)
+    "lxml>=5.3",                 # 高性能 HTML / XML 解析, bs4 与 parsel 的底座
+    "parsel>=1.9",               # Scrapy 同款 CSS / XPath 选择器, 不引 Scrapy 框架
+    "curl_cffi>=0.7",            # 模拟浏览器 TLS / JA3 指纹的 HTTP 客户端, 目标站做指纹校验时替代 httpx
+    "playwright>=1.49",          # 动态页面 / 需要执行 JS 的站点; 浏览器按需 `uv run playwright install chromium`
+    # 不预装 Scrapy: 它自带 Twisted 事件循环, 与 FastAPI 同进程会冲突; 全站 / 分布式抓取按架构文档"爬虫三档"另起独立进程
 ]
 
 [dependency-groups]
@@ -30,7 +46,13 @@ dev = [
     "pytest>=8.3",
     "pytest-asyncio>=0.24",
     "pytest-cov>=6.0",
+    # 预装库的类型存根, 让 mypy strict 下也能放心用
     "types-pyyaml>=6.0",
+    "pandas-stubs>=2.2",
+    "types-openpyxl>=3.1",
+    "types-aiofiles>=24.1",
+    "lxml-stubs>=0.5",
+    "asyncpg-stubs>=0.30",
 ]
 
 # 基座是应用而非库, 不需要 uv 构建/安装自身, 只装依赖。
@@ -64,7 +86,7 @@ disallow_untyped_decorators = false
 
 # 第三方库缺类型存根时, 仅对其忽略"找不到存根", 不影响我们自己代码的 strict。
 [[tool.mypy.overrides]]
-module = ["apscheduler.*"]
+module = ["apscheduler.*", "parsel.*"]
 ignore_missing_imports = true
 
 [tool.pydantic-mypy]

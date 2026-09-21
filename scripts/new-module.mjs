@@ -11,6 +11,7 @@
 //   3. pnpm gen:api 同步前端契约, 再补前端页面
 //   4. pnpm check
 
+import { execSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -27,6 +28,8 @@ if (!moduleName || !/^[a-z][a-z0-9_]*$/.test(moduleName)) {
 const singular = moduleName.endsWith("s") ? moduleName.slice(0, -1) : moduleName;
 const entity = entityArg ?? singular.split("_").map((s) => s[0].toUpperCase() + s.slice(1)).join("");
 const entitySnake = entity.replace(/[A-Z]/g, (c, i) => (i === 0 ? c : `_${c}`).toLowerCase());
+// 大写别名: registry 里的 import 别名, 以及权限码常量前缀(TICKETS_READ)
+const alias = moduleName.toUpperCase();
 const table = moduleName;
 const serverDir = path.join(ROOT, "server", "app", "modules", moduleName);
 const webDir = path.join(ROOT, "web", "src", "features", moduleName);
@@ -40,12 +43,25 @@ if (existsSync(serverDir)) {
 const backendFiles = {
   "__init__.py": `"""${moduleName} 模块: 四层结构, 依赖只能向内 interface -> application -> domain <- infrastructure。"""
 
+from app.modules.${moduleName}.domain.permissions import PERMISSIONS
 from app.modules.${moduleName}.interface.router import router
 from app.platform.module import Module
 
-MODULE = Module(name="${moduleName}", prefix="/${moduleName}", router=router)
+MODULE = Module(name="${moduleName}", prefix="/${moduleName}", router=router, permissions=PERMISSIONS)
 `,
   "domain/__init__.py": `"""领域层: 只有业务概念与规则, 不知道 HTTP、不知道 DTO。"""
+`,
+  "domain/permissions.py": `"""${moduleName} 权限码(resource:action): 在这里声明, 路由用 require_permissions 守卫, 角色在 iam 里绑定。"""
+
+from app.platform.module import PermissionDef
+
+${alias}_READ = "${entitySnake}:read"
+${alias}_WRITE = "${entitySnake}:write"
+
+PERMISSIONS: tuple[PermissionDef, ...] = (
+    PermissionDef(${alias}_READ, "查看${entity}"),
+    PermissionDef(${alias}_WRITE, "新建 / 修改 / 删除${entity}"),
+)
 `,
   "domain/model.py": `"""${entity} 领域模型: 核心建模, 规则写在实体方法里。"""
 
@@ -234,23 +250,30 @@ def get_${entitySnake}_service(uow: UowDep) -> ${entity}Service:
 
 ${entity}ServiceDep = Annotated[${entity}Service, Depends(get_${entitySnake}_service)]
 `,
-  "interface/router.py": `"""${moduleName} 路由(薄控制器): 只用 GET / POST。"""
+  "interface/router.py": `"""${moduleName} 路由(薄控制器): 只用 GET / POST, 每条路由都用权限码守卫。"""
 
 from fastapi import APIRouter, Query, status
 
 from app.modules.${moduleName}.application.schemas import ${entity}Create, ${entity}Public, ${entity}Update
+from app.modules.${moduleName}.domain.permissions import ${alias}_READ, ${alias}_WRITE
 from app.modules.${moduleName}.interface.deps import ${entity}ServiceDep
+from app.modules.iam.interface.guards import require_permissions
 from app.platform.pagination import DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT, Page
 
 router = APIRouter()
 
 
-@router.post("", response_model=${entity}Public, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=${entity}Public,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[require_permissions(${alias}_WRITE)],
+)
 async def create_${entitySnake}(payload: ${entity}Create, service: ${entity}ServiceDep) -> ${entity}Public:
     return await service.create(payload)
 
 
-@router.get("", response_model=Page[${entity}Public])
+@router.get("", response_model=Page[${entity}Public], dependencies=[require_permissions(${alias}_READ)])
 async def list_${moduleName}(
     service: ${entity}ServiceDep,
     limit: int = Query(DEFAULT_PAGE_LIMIT, ge=1, le=MAX_PAGE_LIMIT),
@@ -259,17 +282,17 @@ async def list_${moduleName}(
     return await service.list_page(limit, offset)
 
 
-@router.get("/{entity_id}", response_model=${entity}Public)
+@router.get("/{entity_id}", response_model=${entity}Public, dependencies=[require_permissions(${alias}_READ)])
 async def get_${entitySnake}(entity_id: int, service: ${entity}ServiceDep) -> ${entity}Public:
     return await service.get(entity_id)
 
 
-@router.post("/{entity_id}/update", response_model=${entity}Public)
+@router.post("/{entity_id}/update", response_model=${entity}Public, dependencies=[require_permissions(${alias}_WRITE)])
 async def update_${entitySnake}(entity_id: int, payload: ${entity}Update, service: ${entity}ServiceDep) -> ${entity}Public:
     return await service.update(entity_id, payload)
 
 
-@router.post("/{entity_id}/delete")
+@router.post("/{entity_id}/delete", dependencies=[require_permissions(${alias}_WRITE)])
 async def delete_${entitySnake}(entity_id: int, service: ${entity}ServiceDep) -> dict[str, bool]:
     await service.delete(entity_id)
     return {"success": True}
@@ -282,38 +305,43 @@ from httpx import AsyncClient
 BASE = "/api/v1/${moduleName}"
 
 
-async def test_should_create_then_read(client: AsyncClient) -> None:
-    created = await client.post(BASE, json={"name": "first"})
+async def test_should_create_then_read(admin_client: AsyncClient) -> None:
+    created = await admin_client.post(BASE, json={"name": "first"})
 
     assert created.status_code == 201
     body = created.json()
     assert body["name"] == "first"
-    assert (await client.get(f"{BASE}/{body['id']}")).status_code == 200
+    assert (await admin_client.get(f"{BASE}/{body['id']}")).status_code == 200
 
 
-async def test_should_list_as_page(client: AsyncClient) -> None:
-    await client.post(BASE, json={"name": "a"})
-    await client.post(BASE, json={"name": "b"})
+async def test_should_list_as_page(admin_client: AsyncClient) -> None:
+    await admin_client.post(BASE, json={"name": "a"})
+    await admin_client.post(BASE, json={"name": "b"})
 
-    body = (await client.get(f"{BASE}?limit=1&offset=0")).json()
+    body = (await admin_client.get(f"{BASE}?limit=1&offset=0")).json()
 
     assert body["total"] == 2
     assert len(body["items"]) == 1
 
 
-async def test_should_update_and_delete_via_post(client: AsyncClient) -> None:
-    created = (await client.post(BASE, json={"name": "old"})).json()
+async def test_should_update_and_delete_via_post(admin_client: AsyncClient) -> None:
+    created = (await admin_client.post(BASE, json={"name": "old"})).json()
 
-    updated = await client.post(f"{BASE}/{created['id']}/update", json={"name": "new"})
-    deleted = await client.post(f"{BASE}/{created['id']}/delete")
+    updated = await admin_client.post(f"{BASE}/{created['id']}/update", json={"name": "new"})
+    deleted = await admin_client.post(f"{BASE}/{created['id']}/delete")
 
     assert updated.json()["name"] == "new"
     assert deleted.json() == {"success": True}
-    assert (await client.get(f"{BASE}/{created['id']}")).status_code == 404
+    assert (await admin_client.get(f"{BASE}/{created['id']}")).status_code == 404
 
 
-async def test_should_reject_empty_name(client: AsyncClient) -> None:
-    assert (await client.post(BASE, json={"name": ""})).status_code == 422
+async def test_should_reject_empty_name(admin_client: AsyncClient) -> None:
+    assert (await admin_client.post(BASE, json={"name": ""})).status_code == 422
+
+
+async def test_should_require_login_and_permission(client: AsyncClient, member_client: AsyncClient) -> None:
+    assert (await client.get(BASE)).status_code == 401
+    assert (await member_client.get(BASE)).status_code == 403
 `,
 };
 
@@ -396,30 +424,57 @@ function writeAll(baseDir, files) {
 }
 
 writeAll(serverDir, backendFiles);
+// 生成物过一遍 ruff(import 顺序随模块名而变, 长行换行), 保证 pnpm check 直接绿
+// 先 format(长行换行)再 check --fix(import 排序), 最后再 format 一次收尾
+for (const cmd of ["ruff format -q", "ruff check --fix -q", "ruff format -q"]) {
+  execSync(`uv run ${cmd} app/modules/${moduleName}`, { cwd: path.join(ROOT, "server"), stdio: "inherit" });
+}
 writeAll(webDir, webFiles);
 
-// 登记到 registry.py: 加 import 行, 并把 MODULE 追加进 MODULES 元组
+// 登记到 registry.py 的 AVAILABLE(代码里"有哪些"), 再登记到 application.yaml 的 modules.enabled("开哪些")
 const registryPath = path.join(ROOT, "server", "app", "modules", "registry.py");
 let registry = readFileSync(registryPath, "utf8");
-const alias = moduleName.toUpperCase();
 // 跟随文件既有换行风格, 避免混入不同 EOL 触发 ruff format
 const eol = registry.includes("\r\n") ? "\r\n" : "\n";
-registry = registry.replace(
-  "from app.platform.module import Module",
-  `from app.modules.${moduleName} import MODULE as ${alias}${eol}from app.platform.module import Module`,
+// import 块: 收齐所有模块 import, 加上新的, 按字母序重排(ruff isort 会检查顺序)
+const importPattern = /^from app\.modules\.\w+ import MODULE as \w+\r?\n/gm;
+const moduleImports = (registry.match(importPattern) ?? []).map((line) => line.trimEnd());
+moduleImports.push(`from app.modules.${moduleName} import MODULE as ${alias}`);
+moduleImports.sort();
+registry = registry.replace(importPattern, "");
+registry = registry.replace("from app.platform.config", `${moduleImports.join(eol)}${eol}from app.platform.config`);
+// AVAILABLE 字典: 始终写成多行 + 尾逗号(ruff format 保留这种形态, 不会因为变长而改排版)
+registry = registry.replace(/AVAILABLE: dict\[str, Module\] = \{([\s\S]*?)\}/, (_, inner) => {
+  const entries = inner
+    .split(/[,\r\n]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  entries.push(`${alias}.name: ${alias}`);
+  return `AVAILABLE: dict[str, Module] = {${eol}${entries.map((e) => `    ${e},`).join(eol)}${eol}}`;
+});
+writeFileSync(registryPath, registry, "utf8");
+console.log(`[new-module] ~ server/app/modules/registry.py (AVAILABLE 登记 ${alias})`);
+
+const configPath = path.join(ROOT, "server", "config", "application.yaml");
+const configLines = readFileSync(configPath, "utf8").split(/\r?\n/);
+const modulesIndex = configLines.findIndex((line) => /^modules:\s*$/.test(line));
+const enabledIndex = configLines.findIndex(
+  (line, index) => index > modulesIndex && /^\s+enabled:\s*\[/.test(line),
 );
-registry = registry.replace(/MODULES: tuple\[Module, \.\.\.\] = \(([^)]*)\)/, (_, inner) => {
-  const items = inner
+if (modulesIndex < 0 || enabledIndex < 0) {
+  console.error("[new-module] application.yaml 里找不到 modules.enabled, 请手工加上");
+  process.exit(1);
+}
+configLines[enabledIndex] = configLines[enabledIndex].replace(/\[([^\]]*)\]/, (_, inner) => {
+  const names = inner
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  items.push(alias);
-  // 单元素元组必须带尾逗号, 多元素时 ruff format 会去掉尾逗号, 这里直接按它的口味生成
-  const inner2 = items.length === 1 ? `${items[0]},` : items.join(", ");
-  return `MODULES: tuple[Module, ...] = (${inner2})`;
+  names.push(moduleName);
+  return `[${names.join(", ")}]`;
 });
-writeFileSync(registryPath, registry, "utf8");
-console.log(`[new-module] ~ server/app/modules/registry.py (登记 ${alias})`);
+writeFileSync(configPath, configLines.join("\n"), "utf8");
+console.log(`[new-module] ~ server/config/application.yaml (modules.enabled 加入 ${moduleName})`);
 
 console.log(`
 [new-module] [PASS] 模块 ${moduleName} 已生成。接下来:

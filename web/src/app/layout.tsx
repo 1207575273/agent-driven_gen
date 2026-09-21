@@ -1,34 +1,20 @@
 import { ThemeToggle } from "@/components/theme-toggle";
-import { api, unwrap } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useLogout, useMe, usePermission } from "@/features/iam/auth/hooks";
+import { PERM } from "@/features/iam/auth/permissions";
+import { ChangePasswordDialog } from "@/features/iam/components/ChangePasswordDialog";
 import { cn } from "@/lib/utils";
-import { useQuery } from "@tanstack/react-query";
-import { NavLink, Outlet } from "react-router-dom";
-
-const HEALTH_POLL_MS = 15_000;
-
-// 后端在线探测: 每 15s 轮询 /health, 顶栏给一个真实的在线指示(含当前 profile)。
-function useHealth() {
-  return useQuery({
-    queryKey: ["health"],
-    queryFn: async () => unwrap(await api.GET("/api/v1/health")),
-    retry: false,
-    refetchInterval: HEALTH_POLL_MS,
-  });
-}
-
-function HealthIndicator() {
-  const { data, isError } = useHealth();
-  const online = !isError && data?.status === "ok";
-  return (
-    <span className="flex items-center gap-2 text-xs text-muted-foreground">
-      <span
-        aria-hidden
-        className={cn("h-2 w-2 rounded-full", online ? "bg-primary" : "bg-destructive")}
-      />
-      {online ? `server online · ${data?.profile}` : "server offline"}
-    </span>
-  );
-}
+import { ChevronDownIcon } from "lucide-react";
+import { useState } from "react";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
 
 function NavItem({ to, end, children }: { to: string; end?: boolean; children: string }) {
   return (
@@ -47,7 +33,50 @@ function NavItem({ to, end, children }: { to: string; end?: boolean; children: s
   );
 }
 
+// 顶栏当前用户菜单: 改密码 / 退出
+function UserMenu() {
+  const { data: me } = useMe();
+  const logout = useLogout();
+  const navigate = useNavigate();
+  const [changing, setChanging] = useState(false);
+
+  if (!me) {
+    return null;
+  }
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="sm" className="gap-1">
+            {me.display_name}
+            <ChevronDownIcon className="size-4 text-muted-foreground" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuLabel className="font-normal text-muted-foreground">
+            {me.username}
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => setChanging(true)}>修改密码</DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => {
+              logout();
+              navigate("/login", { replace: true });
+            }}
+          >
+            退出登录
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <ChangePasswordDialog open={changing} onOpenChange={setChanging} />
+    </>
+  );
+}
+
 export function RootLayout() {
+  const canReadUsers = usePermission(PERM.userRead);
+  const canReadRoles = usePermission(PERM.roleRead);
+
   return (
     <div className="min-h-full">
       <header className="sticky top-0 z-10 border-b bg-background/90 backdrop-blur">
@@ -58,11 +87,12 @@ export function RootLayout() {
               <NavItem to="/" end>
                 主页
               </NavItem>
-              <NavItem to="/orders">订单</NavItem>
+              {canReadUsers ? <NavItem to="/users">用户</NavItem> : null}
+              {canReadRoles ? <NavItem to="/roles">角色</NavItem> : null}
             </nav>
           </div>
-          <div className="flex items-center gap-4">
-            <HealthIndicator />
+          <div className="flex items-center gap-2">
+            <UserMenu />
             <ThemeToggle />
           </div>
         </div>

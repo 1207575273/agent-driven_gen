@@ -99,7 +99,7 @@ class ServerSettings(BaseModel):
 
 
 class DatabaseSettings(BaseModel):
-    url: str = "sqlite+aiosqlite:///./dev.db"
+    url: str = "sqlite+aiosqlite:///./data/dev.db"
     echo_sql: bool = False
 
 
@@ -116,6 +116,24 @@ class SchedulerSettings(BaseModel):
     enabled: bool = True
 
 
+class ModulesSettings(BaseModel):
+    """启用哪些业务模块(顺序即路由挂载顺序); 名字必须在 modules/registry.AVAILABLE 里登记过。"""
+
+    enabled: list[str] = ["iam"]
+
+
+class AuthSettings(BaseModel):
+    """登录令牌与初始管理员。生产必须用环境变量 JWT_SECRET 覆盖密钥(见 application-prod.yaml)。"""
+
+    # HS256 要求密钥 >= 32 字节; 这个只给 dev / test 用
+    jwt_secret: str = "dev-only-secret-change-me-before-going-to-prod"
+    jwt_algorithm: str = "HS256"
+    access_token_minutes: int = 480
+    # 种子迁移创建的平台管理员账号; 首次登录后请改密码
+    bootstrap_admin_username: str = "admin"
+    bootstrap_admin_password: str = "admin123"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="APP_",
@@ -130,6 +148,8 @@ class Settings(BaseSettings):
     database: DatabaseSettings = DatabaseSettings()
     logging: LoggingSettings = LoggingSettings()
     scheduler: SchedulerSettings = SchedulerSettings()
+    modules: ModulesSettings = ModulesSettings()
+    auth: AuthSettings = AuthSettings()
 
     @classmethod
     def settings_customise_sources(

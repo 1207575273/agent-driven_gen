@@ -30,19 +30,145 @@
         }
       }
     },
-    "/api/v1/orders": {
+    "/api/v1/auth/login": {
       "post": {
         "tags": [
-          "orders"
+          "iam",
+          "auth"
         ],
-        "summary": "Create Order",
-        "operationId": "create_order_api_v1_orders_post",
+        "summary": "Login",
+        "operationId": "login_api_v1_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": [
+          "iam",
+          "auth"
+        ],
+        "summary": "Me",
+        "operationId": "me_api_v1_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MePublic"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/change-password": {
+      "post": {
+        "tags": [
+          "iam",
+          "auth"
+        ],
+        "summary": "Change Password",
+        "operationId": "change_password_api_v1_auth_change_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "type": "object",
+                  "title": "Response Change Password Api V1 Auth Change Password Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/users": {
+      "post": {
+        "tags": [
+          "iam",
+          "users"
+        ],
+        "summary": "Create User",
+        "operationId": "create_user_api_v1_users_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OrderCreate"
+                "$ref": "#/components/schemas/UserCreate"
               }
             }
           }
@@ -53,7 +179,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OrderPublic"
+                  "$ref": "#/components/schemas/UserPublic"
                 }
               }
             }
@@ -72,10 +198,16 @@
       },
       "get": {
         "tags": [
-          "orders"
+          "iam",
+          "users"
         ],
-        "summary": "List Orders",
-        "operationId": "list_orders_api_v1_orders_get",
+        "summary": "List Users",
+        "operationId": "list_users_api_v1_users_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "limit",
@@ -107,7 +239,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page_OrderPublic_"
+                  "$ref": "#/components/schemas/Page_UserPublic_"
                 }
               }
             }
@@ -125,21 +257,27 @@
         }
       }
     },
-    "/api/v1/orders/{order_id}": {
+    "/api/v1/users/{user_id}": {
       "get": {
         "tags": [
-          "orders"
+          "iam",
+          "users"
         ],
-        "summary": "Get Order",
-        "operationId": "get_order_api_v1_orders__order_id__get",
+        "summary": "Get User",
+        "operationId": "get_user_api_v1_users__user_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
-            "name": "order_id",
+            "name": "user_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Order Id"
+              "title": "User Id"
             }
           }
         ],
@@ -149,7 +287,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OrderPublic"
+                  "$ref": "#/components/schemas/UserPublic"
                 }
               }
             }
@@ -167,21 +305,27 @@
         }
       }
     },
-    "/api/v1/orders/{order_id}/update": {
+    "/api/v1/users/{user_id}/update": {
       "post": {
         "tags": [
-          "orders"
+          "iam",
+          "users"
         ],
-        "summary": "Update Order",
-        "operationId": "update_order_api_v1_orders__order_id__update_post",
+        "summary": "Update User",
+        "operationId": "update_user_api_v1_users__user_id__update_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
-            "name": "order_id",
+            "name": "user_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Order Id"
+              "title": "User Id"
             }
           }
         ],
@@ -190,7 +334,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OrderUpdate"
+                "$ref": "#/components/schemas/UserUpdate"
               }
             }
           }
@@ -201,7 +345,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OrderPublic"
+                  "$ref": "#/components/schemas/UserPublic"
                 }
               }
             }
@@ -219,31 +363,47 @@
         }
       }
     },
-    "/api/v1/orders/{order_id}/confirm": {
+    "/api/v1/users/{user_id}/roles": {
       "post": {
         "tags": [
-          "orders"
+          "iam",
+          "users"
         ],
-        "summary": "Confirm Order",
-        "operationId": "confirm_order_api_v1_orders__order_id__confirm_post",
+        "summary": "Set User Roles",
+        "operationId": "set_user_roles_api_v1_users__user_id__roles_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
-            "name": "order_id",
+            "name": "user_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Order Id"
+              "title": "User Id"
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserRolesUpdate"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OrderPublic"
+                  "$ref": "#/components/schemas/UserPublic"
                 }
               }
             }
@@ -261,63 +421,27 @@
         }
       }
     },
-    "/api/v1/orders/{order_id}/cancel": {
+    "/api/v1/users/{user_id}/delete": {
       "post": {
         "tags": [
-          "orders"
+          "iam",
+          "users"
         ],
-        "summary": "Cancel Order",
-        "operationId": "cancel_order_api_v1_orders__order_id__cancel_post",
+        "summary": "Delete User",
+        "operationId": "delete_user_api_v1_users__user_id__delete_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
-            "name": "order_id",
+            "name": "user_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "integer",
-              "title": "Order Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrderPublic"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/orders/{order_id}/delete": {
-      "post": {
-        "tags": [
-          "orders"
-        ],
-        "summary": "Delete Order",
-        "operationId": "delete_order_api_v1_orders__order_id__delete_post",
-        "parameters": [
-          {
-            "name": "order_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Order Id"
+              "title": "User Id"
             }
           }
         ],
@@ -331,7 +455,7 @@
                   "additionalProperties": {
                     "type": "boolean"
                   },
-                  "title": "Response Delete Order Api V1 Orders  Order Id  Delete Post"
+                  "title": "Response Delete User Api V1 Users  User Id  Delete Post"
                 }
               }
             }
@@ -348,10 +472,386 @@
           }
         }
       }
+    },
+    "/api/v1/roles": {
+      "post": {
+        "tags": [
+          "iam",
+          "roles"
+        ],
+        "summary": "Create Role",
+        "operationId": "create_role_api_v1_roles_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolePublic"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "iam",
+          "roles"
+        ],
+        "summary": "List Roles",
+        "operationId": "list_roles_api_v1_roles_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_RolePublic_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/roles/{role_id}": {
+      "get": {
+        "tags": [
+          "iam",
+          "roles"
+        ],
+        "summary": "Get Role",
+        "operationId": "get_role_api_v1_roles__role_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "role_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Role Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolePublic"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/roles/{role_id}/update": {
+      "post": {
+        "tags": [
+          "iam",
+          "roles"
+        ],
+        "summary": "Update Role",
+        "operationId": "update_role_api_v1_roles__role_id__update_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "role_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Role Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolePublic"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/roles/{role_id}/permissions": {
+      "post": {
+        "tags": [
+          "iam",
+          "roles"
+        ],
+        "summary": "Set Role Permissions",
+        "operationId": "set_role_permissions_api_v1_roles__role_id__permissions_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "role_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Role Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RolePermissionsUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolePublic"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/roles/{role_id}/delete": {
+      "post": {
+        "tags": [
+          "iam",
+          "roles"
+        ],
+        "summary": "Delete Role",
+        "operationId": "delete_role_api_v1_roles__role_id__delete_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "role_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Role Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Delete Role Api V1 Roles  Role Id  Delete Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/permissions": {
+      "get": {
+        "tags": [
+          "iam",
+          "permissions"
+        ],
+        "summary": "List Permissions",
+        "operationId": "list_permissions_api_v1_permissions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PermissionPublic"
+                  },
+                  "type": "array",
+                  "title": "Response List Permissions Api V1 Permissions Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "ChangePasswordRequest": {
+        "properties": {
+          "old_password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Old Password"
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 6,
+            "title": "New Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "old_password",
+          "new_password"
+        ],
+        "title": "ChangePasswordRequest"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -365,111 +865,52 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
-      "OrderCreate": {
+      "LoginRequest": {
         "properties": {
-          "customer_name": {
-            "type": "string",
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Customer Name"
-          },
-          "lines": {
-            "items": {
-              "$ref": "#/components/schemas/OrderLineCreate"
-            },
-            "type": "array",
-            "title": "Lines"
-          }
-        },
-        "type": "object",
-        "required": [
-          "customer_name"
-        ],
-        "title": "OrderCreate"
-      },
-      "OrderLineCreate": {
-        "properties": {
-          "sku": {
+          "username": {
             "type": "string",
             "maxLength": 64,
             "minLength": 1,
-            "title": "Sku"
+            "title": "Username"
           },
-          "quantity": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Quantity"
-          },
-          "unit_price_cents": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Unit Price Cents"
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password"
           }
         },
         "type": "object",
         "required": [
-          "sku",
-          "quantity",
-          "unit_price_cents"
+          "username",
+          "password"
         ],
-        "title": "OrderLineCreate"
+        "title": "LoginRequest"
       },
-      "OrderLinePublic": {
+      "MePublic": {
         "properties": {
           "id": {
             "type": "integer",
             "title": "Id"
           },
-          "sku": {
+          "username": {
             "type": "string",
-            "title": "Sku"
+            "title": "Username"
           },
-          "quantity": {
-            "type": "integer",
-            "title": "Quantity"
-          },
-          "unit_price_cents": {
-            "type": "integer",
-            "title": "Unit Price Cents"
-          },
-          "subtotal_cents": {
-            "type": "integer",
-            "title": "Subtotal Cents"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "sku",
-          "quantity",
-          "unit_price_cents",
-          "subtotal_cents"
-        ],
-        "title": "OrderLinePublic"
-      },
-      "OrderPublic": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "customer_name": {
+          "display_name": {
             "type": "string",
-            "title": "Customer Name"
+            "title": "Display Name"
           },
-          "status": {
-            "$ref": "#/components/schemas/OrderStatus"
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
           },
-          "total_cents": {
-            "type": "integer",
-            "title": "Total Cents"
-          },
-          "lines": {
+          "roles": {
             "items": {
-              "$ref": "#/components/schemas/OrderLinePublic"
+              "$ref": "#/components/schemas/RoleBrief"
             },
             "type": "array",
-            "title": "Lines"
+            "title": "Roles"
           },
           "created_at": {
             "type": "string",
@@ -480,54 +921,34 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "permission_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Permission Codes"
           }
         },
         "type": "object",
         "required": [
           "id",
-          "customer_name",
-          "status",
-          "total_cents",
-          "lines",
+          "username",
+          "display_name",
+          "is_active",
+          "roles",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "permission_codes"
         ],
-        "title": "OrderPublic"
+        "title": "MePublic",
+        "description": "当前登录人: 在 UserPublic 之上带权限码并集, 前端据此控制菜单与按钮。"
       },
-      "OrderStatus": {
-        "type": "string",
-        "enum": [
-          "draft",
-          "confirmed",
-          "cancelled"
-        ],
-        "title": "OrderStatus"
-      },
-      "OrderUpdate": {
-        "properties": {
-          "customer_name": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Customer Name"
-          }
-        },
-        "type": "object",
-        "title": "OrderUpdate",
-        "description": "部分更新: 只传想改的字段。"
-      },
-      "Page_OrderPublic_": {
+      "Page_RolePublic_": {
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/OrderPublic"
+              "$ref": "#/components/schemas/RolePublic"
             },
             "type": "array",
             "title": "Items"
@@ -552,7 +973,400 @@
           "limit",
           "offset"
         ],
-        "title": "Page[OrderPublic]"
+        "title": "Page[RolePublic]"
+      },
+      "Page_UserPublic_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/UserPublic"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[UserPublic]"
+      },
+      "PermissionPublic": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "module": {
+            "type": "string",
+            "title": "Module"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "description",
+          "module"
+        ],
+        "title": "PermissionPublic"
+      },
+      "RoleBrief": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "title": "RoleBrief"
+      },
+      "RoleCreate": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "permission_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Permission Codes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "RoleCreate"
+      },
+      "RolePermissionsUpdate": {
+        "properties": {
+          "permission_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Permission Codes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "permission_codes"
+        ],
+        "title": "RolePermissionsUpdate"
+      },
+      "RolePublic": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "is_system": {
+            "type": "boolean",
+            "title": "Is System"
+          },
+          "permission_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Permission Codes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "description",
+          "is_system",
+          "permission_codes",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "RolePublic"
+      },
+      "RoleUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "title": "RoleUpdate"
+      },
+      "TokenResponse": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "token_type": {
+            "type": "string",
+            "title": "Token Type",
+            "default": "bearer"
+          },
+          "expires_in_minutes": {
+            "type": "integer",
+            "title": "Expires In Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "expires_in_minutes"
+        ],
+        "title": "TokenResponse"
+      },
+      "UserCreate": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Username"
+          },
+          "display_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Display Name"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 6,
+            "title": "Password"
+          },
+          "role_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Role Codes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "display_name",
+          "password"
+        ],
+        "title": "UserCreate"
+      },
+      "UserPublic": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/RoleBrief"
+            },
+            "type": "array",
+            "title": "Roles"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "username",
+          "display_name",
+          "is_active",
+          "roles",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "UserPublic"
+      },
+      "UserRolesUpdate": {
+        "properties": {
+          "role_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Role Codes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role_codes"
+        ],
+        "title": "UserRolesUpdate"
+      },
+      "UserUpdate": {
+        "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 6
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "title": "UserUpdate",
+        "description": "管理员改用户: 显示名、启停、重置密码, 只传想改的字段。"
       },
       "ValidationError": {
         "properties": {
@@ -593,6 +1407,12 @@
           "type"
         ],
         "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
       }
     }
   }
