@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数知探 AI · 实施路径: 同类调研、冷启动清单与成本分析</title>
+<style>
+:root {
+  --bg: #f6f7f9; --paper: #ffffff; --ink: #1c1f24; --muted: #5b6270; --line: #e3e6eb;
+  --accent: #1f5fbf; --accent-soft: #e8f0fc; --code-bg: #f1f3f6; --th-bg: #f3f5f8;
+  --warn-bg: #fff7e6; --warn-line: #f0c36d;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101317; --paper: #171b21; --ink: #e6e8eb; --muted: #9aa3b0; --line: #2a303a;
+    --accent: #7fb0ff; --accent-soft: #1b2a44; --code-bg: #1f242c; --th-bg: #1f242c;
+    --warn-bg: #2b2413; --warn-line: #8a6a1f;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font-size: 15px; line-height: 1.75;
+}
+.wrap { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 32px; max-width: 1360px; margin: 0 auto; padding: 32px 16px 80px; }
+nav.toc { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow: auto; font-size: 13px; }
+nav.toc .toc-title { font-weight: 600; color: var(--muted); letter-spacing: .04em; margin-bottom: 8px; text-transform: uppercase; }
+nav.toc ul { list-style: none; margin: 0; padding-left: 0; }
+nav.toc ul ul { padding-left: 14px; border-left: 1px solid var(--line); margin: 2px 0 6px 6px; }
+nav.toc li { margin: 2px 0; }
+nav.toc a { color: var(--muted); text-decoration: none; display: block; padding: 3px 6px; border-radius: 4px; }
+nav.toc a:hover { color: var(--accent); background: var(--accent-soft); }
+main { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 40px 48px; min-width: 0; }
+h1 { font-size: 28px; line-height: 1.3; margin: 0 0 12px; letter-spacing: -.01em; }
+h1 + ul { color: var(--muted); font-size: 14px; padding-left: 18px; }
+h2 { font-size: 21px; margin: 44px 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+h3 { font-size: 17px; margin: 28px 0 10px; }
+p { margin: 10px 0; }
+a { color: var(--accent); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 36px 0; }
+ul, ol { padding-left: 24px; }
+li { margin: 4px 0; }
+strong { font-weight: 650; }
+code { font-family: ui-monospace, "Cascadia Code", Consolas, "JetBrains Mono", monospace; font-size: 13px; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); padding: 14px 16px; border-radius: 8px; overflow: auto; }
+pre code { background: none; padding: 0; }
+pre.mermaid { background: var(--paper); border: 1px solid var(--line); text-align: center; padding: 16px; }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { border: 1px solid var(--line); padding: 8px 10px; vertical-align: top; text-align: left; }
+th { background: var(--th-bg); font-weight: 600; white-space: nowrap; }
+tbody tr:nth-child(even) { background: color-mix(in srgb, var(--th-bg) 45%, transparent); }
+h2#_1 + p strong, .conclusion strong { color: var(--accent); }
+.meta { font-size: 12.5px; color: var(--muted); margin-top: 48px; padding-top: 16px; border-top: 1px dashed var(--line); }
+@media (max-width: 960px) {
+  .wrap { grid-template-columns: 1fr; padding: 16px 16px 60px; gap: 16px; }
+  nav.toc { position: static; max-height: none; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  main { padding: 24px 18px; }
+  h1 { font-size: 23px; }
+}
+@media print {
+  body { background: #fff; }
+  .wrap { display: block; padding: 0; }
+  nav.toc { display: none; }
+  main { border: 0; padding: 0; }
+  h2 { break-after: avoid; }
+  table, pre { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="toc">
+    <div class="toc-title">目录</div>
+    <div class="toc">
+<ul>
+<li><a href="#_1">零、结论</a></li>
+<li><a href="#_2">一、同类项目调研</a><ul>
+<li><a href="#11-github">1.1 开源项目(GitHub)</a></li>
+<li><a href="#12">1.2 商业产品</a></li>
+<li><a href="#13">1.3 数据源核实补充</a></li>
+</ul>
+</li>
+<li><a href="#_3">二、冷启动清单</a><ul>
+<li><a href="#21">2.1 资质与账号</a></li>
+<li><a href="#22">2.2 法务与产品输入</a></li>
+<li><a href="#23">2.3 技术冷启动(已实测)</a></li>
+</ul>
+</li>
+<li><a href="#6-12-cpu">三、相似度引擎实测(本机, 6 核 12 线程笔记本, 纯 CPU)</a><ul>
+<li><a href="#31">3.1 耗时</a></li>
+<li><a href="#32">3.2 区分度(与原图相似度, %)</a></li>
+<li><a href="#33">3.3 解读</a></li>
+</ul>
+</li>
+<li><a href="#_4">四、成本模型</a><ul>
+<li><a href="#41">4.1 一次性</a></li>
+<li><a href="#42">4.2 固定成本(每年)</a></li>
+<li><a href="#43-100">4.3 变动成本(每次检索, 100 条商品)</a></li>
+<li><a href="#44">4.4 配额换算(决定能卖多少)</a></li>
+<li><a href="#45">4.5 定价空间</a></li>
+</ul>
+</li>
+<li><a href="#_5">五、现在怎么做: 里程碑与验证门</a><ul>
+<li><a href="#w0">W0(本周, 并行)</a></li>
+<li><a href="#m1-2">M1: 真实数据端到端(第 2 周末)</a></li>
+<li><a href="#m2-4">M2: 准确率校准(第 4 周末)</a></li>
+<li><a href="#m3-mvp-6-7">M3: MVP(第 6 到 7 周末)</a></li>
+</ul>
+</li>
+<li><a href="#_6">六、第三方数据源采买评估(凡是要"爬"的地方)</a><ul>
+<li><a href="#61">6.1 每个平台的数据获取路径</a></li>
+<li><a href="#62">6.2 供应商与价格(已核实)</a></li>
+<li><a href="#63">6.3 三条路线对比</a></li>
+<li><a href="#64-b">6.4 法律责任边界(路线 B)</a></li>
+<li><a href="#65-api">6.5 合规护栏(接入第三方 API 的前提)</a></li>
+<li><a href="#66">6.6 对成本模型的影响</a></li>
+<li><a href="#67">6.7 对架构与冷启动的影响</a></li>
+</ul>
+</li>
+<li><a href="#_7">七、需要你现在拍板的事</a></li>
+</ul>
+</div>
+
+  </nav>
+  <main>
+<h1 id="ai">数知探 AI · 实施路径: 同类调研、冷启动清单与成本分析</h1>
+<ul>
+<li>任务目录: <code>docs/20260922000429-数知探/</code></li>
+<li>前置文档: <code>需求与可行性分析报告.md</code>(需求审查、模块划分、分期计划)</li>
+<li>本文回答三个问题: 别人怎么做的、从零起步要办哪些事、跑起来要花多少钱</li>
+<li>附件: <code>spike/spike_similarity.py</code>(相似度引擎实测脚本, <code>uv run</code> 即可复现)、<code>spike/report.json</code>(本机实测原始数据)</li>
+<li>日期: 2026-09-23</li>
+</ul>
+<hr />
+<h2 id="_1">零、结论</h2>
+<ol>
+<li><strong>没有现成的开源"电商侵权监控"项目可以拿来改。</strong> GitHub 上 brand-protection 主题几乎全是域名仿冒 / 钓鱼检测; 电商方向只有价格监控和 LOGO 检测的零件。要做的是"组装", 不是"移植": 联盟 API 适配器自己写(签名算法很简单, 现有 SDK 多为 PHP 且已归档), 相似度引擎用成熟零件拼(imagehash、OpenCV、CLIP ONNX、RapidOCR、bge)。</li>
+<li><strong>相似度引擎已在本机实测通过, 冷启动很轻。</strong> 模型总计 108 MB(CLIP 图像编码器 85 MB + 中文文本向量 23 MB, OCR 随 pip 包自带), 全部 CPU 推理, 单张商品图跑完 pHash + 配色 + ORB + CLIP + OCR 约 0.9 s, 进程常驻内存 70 MB。PRD "单条 &lt;= 3 s" 有 3 倍余量。</li>
+<li><strong>真正的冷启动瓶颈是资质链, 不是技术。</strong> 淘宝联盟要求先有"已备案的网站或 APP"才能做媒体备案、拿 AppKey, 而 ICP 备案本身要 2 到 3 周; 京东联盟要营业执照 + 经营流水 + 引流证明。<strong>拼多多多多进宝个人可注册、当天可用、2000 次 / 天</strong>, 是最快拿到真实数据的路径, 建议第一周就用它打通端到端。</li>
+<li><strong>边际成本极低, 定价空间很大。</strong> 联盟 API 免费, 一次 100 条商品的检索, 服务器算力 + 存储成本约 0.01 到 0.05 元; 而传统人工 / 平台监测按 10 到 20 元 / 张收费, 商标监测年费 5000 到 10000 元。MVP 全年固定成本(服务器 + 存储 + 域名)在 2000 到 4000 元量级, 主要成本是开发人日(P0 约 59 人日)。</li>
+<li><strong>现在就该做的三件事</strong>(互不阻塞, 并行): 注册多多进宝 + 买域名提交 ICP 备案 + 1688 开放平台企业入驻并申请官方图搜权限; 法务确认联盟 API 用途条款与免责文案; 技术侧按第五节里程碑起步, 用录制的 Fake 适配器先把链路做通。</li>
+<li><strong>凡是要"爬"的地方, 采买第三方数据 API, 不买账号不自建爬虫。</strong> 万邦 2026 年价目: 关键词搜索 0.022 元 / 次、图搜 0.05 元 / 次, 包月 1500 元起; 抖音 / 小红书只能走 Just One API 或 TikHub(0.01 美元 / 次)。单次检索即便全走第三方也在 1 元以内。法律上抓取责任在供应商, 我方承担来源审查义务, 所以只取公开商品字段、合同写明来源合法承诺、线索标注数据来源级别、租户知情开启。买账号 + 代理自建爬虫触《反电信网络诈骗法》第 31 条与帮信罪 / 提供侵入程序罪判例, 排除。详见第六节。</li>
+</ol>
+<hr />
+<h2 id="_2">一、同类项目调研</h2>
+<h3 id="11-github">1.1 开源项目(GitHub)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>类别</th>
+<th>项目</th>
+<th>结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>品牌保护主题</td>
+<td><code>topics/brand-protection</code>: urlcrazy(694 star, 域名变体)、domainthreat、canary-stable、ecom-copycat-takedown(4 star, 仿冒网店下架剧本)</td>
+<td>全是域名 / 钓鱼方向, 无电商商品侵权检测项目</td>
+</tr>
+<tr>
+<td>电商工具</td>
+<td>camilavivan/price-watch、diaoyunxi/price-comparator-tracker(京东 / 淘宝 / 拼多多价格采集, FastAPI)</td>
+<td>数据源是爬虫, 违反本项目红线; 只可参考任务调度与推送结构</td>
+</tr>
+<tr>
+<td>联盟 API SDK</td>
+<td>flutterbest/easytbk(PHP, 544 star, 五平台工厂模式, 2023 年归档)、makelove/Taobao_topsdk(Python 3.6, 老)、yumufeng/pdd-union-sdk、joneqian/jd-union-sdk(PHP)、liuliang520530/taoke-mcp(Node, 122 star, 走第三方配置中心加载密钥)</td>
+<td>可借鉴"工厂 + 每平台 Request 类"的抽象; 代码不复用, 用 httpx 自写适配器, 每家 1 到 2 人日</td>
+</tr>
+<tr>
+<td>图像相似</td>
+<td>idealo/imagededup(pHash / CNN 去重)、umbertogriffo/fast-near-duplicate-image-search(pHash + KDTree)、imgdupes(汉明距离 ANN)</td>
+<td>证明 pHash + 向量 + ANN 是标准做法; 我们量级小(单租户素材几十到几百张), 一期不需要 ANN 索引</td>
+</tr>
+<tr>
+<td>LOGO 检测</td>
+<td>LogoDet-3K(3000 类 / 15.8 万图数据集)、nuwandda/yolov7-logo-detection、maggie-at/LogoDetect(ICME 2022 小样本商标检测赛)</td>
+<td>通用 LOGO 检测器需要训练, 一期不做; ORB 局部匹配已能定位用户自己的商标(见实测), 二期再上 YOLO 小样本检测</td>
+</tr>
+<tr>
+<td>中文多模态</td>
+<td>OFA-Sys/Chinese-CLIP(ViT-B-16 约 750 MB, T4 上 ONNX 5 ms / 张, 未给 CPU 数据)</td>
+<td>图像对图像比对不依赖语言, 一期用 85 MB 的量化英文 CLIP 图像编码器即可; 二期做"文字搜图"再换 Chinese-CLIP</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="12">1.2 商业产品</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>产品</th>
+<th>做法</th>
+<th>对本项目的启示</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Red Points / BrandShield / Marq Vision(海外)</td>
+<td>图像指纹 + OCR + 卖家画像 + 人工执法团队, 全托管, 价格不公开, 面向大品牌</td>
+<td>PRD 的"平价化"定位成立; 它们的检测三件套(指纹、OCR、卖家信号)与我们的引擎一致</td>
+</tr>
+<tr>
+<td>阿里 IPP / 京东 / 拼多多知识产权保护平台</td>
+<td>平台官方投诉通道, 权利人自己找线索再提交, 7 到 15 个工作日审核</td>
+<td>我们的产品就是"帮权利人找线索 + 整理证据包"的前置环节, 导出格式应贴合各平台投诉所需字段(商品链接、店铺、截图、权利证明)</td>
+</tr>
+<tr>
+<td>国内传统监测平台(E 识别、优保权、鲸版权等)</td>
+<td>按张 / 按次计费: 图片监测 10 到 20 元 / 张, 文章 12 元, 视频 20 元</td>
+<td>我们的边际成本约为其千分之一, 这是商业模式的核心差异</td>
+</tr>
+<tr>
+<td>商标监测服务(权大师、摩知轮等)</td>
+<td>商标局数据检索 + 监控预警, 年费 5000 到 10000 元</td>
+<td>客单价参照系; 我们的电商侵权线索监控可以按"素材集数 x 平台数 x 周期"分层定价</td>
+</tr>
+<tr>
+<td>阿里云云市场"电商侵权监测"类服务</td>
+<td>服务商托管式监测, 页面为 JS 渲染未抓到价格</td>
+<td>说明市场上已有此类 SaaS 挂牌, 竞争存在, 需要在"合规数据源 + AI 不下结论 + 导出即证据包"上做差异</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="13">1.3 数据源核实补充</h3>
+<ul>
+<li><strong>1688 有官方图搜接口</strong>: 开放平台"图搜分销商品"能力, API <code>alibaba.product.image.search</code> / <code>alibaba.public.image.similar.offer.search</code>, 网关 <code>gw.open.1688.com</code>。这是唯一一家官方提供"以图搜同款"的平台, 对仿品源头(B2B 批发)极有价值, 且能大幅减少我们自己比对的量。页面为 JS 渲染, 申请条件与限流需要登录开放平台后确认。</li>
+<li>网上大量"1688 item_search_img / 拍立淘接口"文章是第三方聚合 API(域名 api-gw.cn 之类), 本质是爬虫套壳, <strong>禁用</strong>。</li>
+<li>淘宝开放平台 2025 年口径: 个人账号 10 次 / 分, 企业 100 次 / 分, 服务商 500 次 / 分; 场景核验 1 到 3 个工作日; 明令禁止多账号轮调、恶意比价、数据滥用; 淘宝客高级权限为邀约制。</li>
+<li>多多进宝: 个人 2000 次 / 天, 企业 10 万次 / 天; PID 需备案, 否则搜索报 60001。</li>
+</ul>
+<hr />
+<h2 id="_3">二、冷启动清单</h2>
+<p>按"谁负责、要多久、阻塞什么"排。加粗的是关键路径。</p>
+<h3 id="21">2.1 资质与账号</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>事项</th>
+<th>负责</th>
+<th>前置</th>
+<th>耗时</th>
+<th>阻塞</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>企业营业执照、对公账户</td>
+<td>老板</td>
+<td>-</td>
+<td>已有则 0</td>
+<td>所有企业级开放平台申请</td>
+</tr>
+<tr>
+<td><strong>域名 + ICP 备案</strong></td>
+<td>运营</td>
+<td>营业执照、云服务器</td>
+<td><strong>2 到 3 周</strong></td>
+<td>淘宝联盟媒体备案、正式上线</td>
+</tr>
+<tr>
+<td><strong>多多进宝注册 + 应用 + PID 备案</strong></td>
+<td>运营</td>
+<td>拼多多账号(个人即可)</td>
+<td>1 到 2 天</td>
+<td>第一份真实数据</td>
+</tr>
+<tr>
+<td>淘宝联盟媒体备案 + 开放平台应用 + 淘宝客权限包</td>
+<td>运营</td>
+<td>已备案网站或 APP</td>
+<td>备案通过后 1 到 3 个工作日</td>
+<td>淘宝 / 天猫数据</td>
+</tr>
+<tr>
+<td>1688 开放平台企业入驻 + 图搜权限</td>
+<td>运营</td>
+<td>营业执照</td>
+<td>1 到 2 周(待确认)</td>
+<td>1688 数据与官方图搜</td>
+</tr>
+<tr>
+<td>京东联盟企业开发者 + 商品查询权限</td>
+<td>运营</td>
+<td>营业执照 + 近 3 个月经营流水 + 引流证明邮件申请</td>
+<td>2 到 4 周, 可能被拒</td>
+<td>京东数据; 建议一期排在最后</td>
+</tr>
+<tr>
+<td>云服务器、对象存储、HTTPS 证书</td>
+<td>技术</td>
+<td>阿里云 / 腾讯云账号</td>
+<td>1 天</td>
+<td>部署</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="22">2.2 法务与产品输入</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>事项</th>
+<th>负责</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>联盟 API 用途条款评估</td>
+<td>法务</td>
+<td>决定默认平台共享 AppKey 还是租户自带(BYO); 决定用户协议怎么写"覆盖率不承诺"</td>
+</tr>
+<tr>
+<td>免责声明文案、禁用词表</td>
+<td>法务 + 产品</td>
+<td>系统级注入, 上线前必须定稿</td>
+</tr>
+<tr>
+<td>产品功能映射规则表</td>
+<td>产品</td>
+<td>PRD 4.3.2 "一期采用映射规则", 没有就退化为文本相似度</td>
+</tr>
+<tr>
+<td>一期字段冻结、开放问题 Q1 到 Q12 拍板</td>
+<td>产品</td>
+<td>见前置文档第七节</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="23">2.3 技术冷启动(已实测)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项</th>
+<th>实测</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Python 依赖</td>
+<td>32 个包, uv 安装 2.5 s(缓存后)</td>
+<td>pillow / numpy / imagehash / opencv-headless / onnxruntime / rapidocr / tokenizers / huggingface_hub, 首次下载约 100 MB</td>
+</tr>
+<tr>
+<td>CLIP 图像编码器(Xenova/clip-vit-base-patch32, 量化 ONNX)</td>
+<td>85 MB, hf-mirror 下载 141 s</td>
+<td>图像对图像比对不依赖语言</td>
+</tr>
+<tr>
+<td>中文文本向量(Xenova/bge-small-zh-v1.5, 量化 ONNX)</td>
+<td>23 MB, 下载 72 s</td>
+<td>标题 / 文案重合度</td>
+</tr>
+<tr>
+<td>OCR(rapidocr-onnxruntime)</td>
+<td>随包自带, 初始化 1.5 s</td>
+<td>图内文字</td>
+</tr>
+<tr>
+<td>模型总量</td>
+<td>108 MB</td>
+<td>打进 Docker 镜像, 运行时不联网下载</td>
+</tr>
+<tr>
+<td>Windows 开发坑</td>
+<td>HuggingFace 缓存路径超 260 字符报 WinError 206</td>
+<td>缓存目录用短路径(如 <code>C:/szt_models</code>)或开启长路径</td>
+</tr>
+<tr>
+<td>国内网络</td>
+<td>HuggingFace 直连不通</td>
+<td><code>HF_ENDPOINT=https://hf-mirror.com</code>, 或改用 ModelScope</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="6-12-cpu">三、相似度引擎实测(本机, 6 核 12 线程笔记本, 纯 CPU)</h2>
+<p>样本: 合成品牌图"数知探"(圆环 + 三角 + 文字)作为原图, 5 种仿冒变体(缩放、改色、裁切加模糊、旋转加促销文字、灰度), 2 张无关图(另一品牌、随机噪声)。分数越高越相似。</p>
+<h3 id="31">3.1 耗时</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>维度</th>
+<th>单张</th>
+<th>冷启动</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pHash + dHash</td>
+<td>1.5 ms</td>
+<td>首次 import scipy 约 1 s</td>
+</tr>
+<tr>
+<td>HSV 配色直方图</td>
+<td>3 ms</td>
+<td>-</td>
+</tr>
+<tr>
+<td>ORB 局部特征(1000 点)+ 匹配</td>
+<td>约 90 ms</td>
+<td>-</td>
+</tr>
+<tr>
+<td>CLIP 图像向量(量化 ONNX)</td>
+<td>73 ms</td>
+<td>加载 0.65 s</td>
+</tr>
+<tr>
+<td>OCR(RapidOCR)</td>
+<td>760 ms</td>
+<td>初始化 1.5 s</td>
+</tr>
+<tr>
+<td>文本向量(bge-small-zh)</td>
+<td>5 ms</td>
+<td>加载 0.32 s</td>
+</tr>
+<tr>
+<td><strong>合计单张全维度</strong></td>
+<td><strong>约 0.9 s</strong></td>
+<td>进程冷启动约 3 s, 常驻内存 70 MB</td>
+</tr>
+</tbody>
+</table></div>
+<p>OCR 占 80% 耗时, 可只对"图内有大块文字"的商品图跑, 或放到并行进程池; 不跑 OCR 时单张 0.17 s。</p>
+<h3 id="32">3.2 区分度(与原图相似度, %)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>变体</th>
+<th>pHash</th>
+<th>dHash</th>
+<th>配色</th>
+<th>ORB</th>
+<th>CLIP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>缩放</td>
+<td>100</td>
+<td>100</td>
+<td>87</td>
+<td>65</td>
+<td>99</td>
+</tr>
+<tr>
+<td>改色(红 -&gt; 橙)</td>
+<td>97</td>
+<td>97</td>
+<td><strong>0</strong></td>
+<td>92</td>
+<td>94</td>
+</tr>
+<tr>
+<td>裁切 + 模糊</td>
+<td>72</td>
+<td>70</td>
+<td>82</td>
+<td>56</td>
+<td>96</td>
+</tr>
+<tr>
+<td>旋转 6 度 + 加促销文字</td>
+<td>66</td>
+<td>94</td>
+<td>100</td>
+<td>52</td>
+<td>95</td>
+</tr>
+<tr>
+<td>灰度</td>
+<td>100</td>
+<td>100</td>
+<td>71</td>
+<td>100</td>
+<td>94</td>
+</tr>
+<tr>
+<td>另一品牌(不同形状 / 颜色 / 文字)</td>
+<td>47</td>
+<td>61</td>
+<td>60</td>
+<td><strong>13</strong></td>
+<td>84</td>
+</tr>
+<tr>
+<td>随机噪声</td>
+<td>63</td>
+<td>56</td>
+<td>2</td>
+<td><strong>0.3</strong></td>
+<td>57</td>
+</tr>
+</tbody>
+</table></div>
+<p>OCR 在"旋转 + 促销文字"图上正确识别出 <code>限时特价正品保证</code> 与 <code>数知探</code> 两行。文本向量: 抄袭标题 95.5、改写标题 89.6、无关标题 27.5(序列匹配分别 58 / 49 / 16)。</p>
+<h3 id="33">3.3 解读</h3>
+<ul>
+<li><strong>没有单一维度可靠, 组合才可靠</strong>: pHash 对旋转不鲁棒(旋转图 66 分, 比噪声 63 还低); CLIP 对"结构相近的不同品牌"区分度窄(84 对 94); ORB 是区分"同一 LOGO"和"不同 LOGO"最锐利的维度(13 对 52 到 100); 配色维度按设计与结构解耦(改色图配色 0 分, 其他维度仍高), 正好对应 PRD "是否纳入色彩保护"的开关。</li>
+<li><strong>综合分建议</strong>: <code>overall = 0.35 CLIP + 0.30 ORB + 0.15 dHash + 0.10 配色(可关) + 0.10 文本</code>, 高 / 中 / 低阈值初始 80 / 65; 权重与阈值进后台配置(PRD 9.2), <strong>上线前必须用 200 组真实商品图校准</strong>(见第五节里程碑 M2), 合成样本只证明"可行", 不证明"准确"。</li>
+<li>差异清单可直接由维度分生成文字: "配色差异大(0 分), 结构与 LOGO 高度相似(ORB 92)", 不需要大模型, 不会出现法律定性词。</li>
+</ul>
+<hr />
+<h2 id="_4">四、成本模型</h2>
+<h3 id="41">4.1 一次性</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项</th>
+<th>量</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0 开发</td>
+<td>约 59 人日</td>
+<td>见前置文档第五节; 一人全栈 + AI 辅助 6 到 7 周</td>
+</tr>
+<tr>
+<td>P1 补齐</td>
+<td>约 14 人日</td>
+<td>规避设计申请单、定期监控、拼多多 / 1688 适配器等</td>
+</tr>
+<tr>
+<td>资质办理</td>
+<td>0 元, 人力 2 到 3 天</td>
+<td>备案 / 联盟 / 开放平台均免费</td>
+</tr>
+<tr>
+<td>真实样本标注(M2 校准)</td>
+<td>200 组, 约 2 人日</td>
+<td>律师 / 产品标"相似 / 不相似"</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="42">4.2 固定成本(每年)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项</th>
+<th>规格</th>
+<th>价格</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>云服务器</td>
+<td>试用期 2 核 4G(阿里云 u1 首年活动 199 元)/ 正式 4 核 8G 约 2000 到 3000 元</td>
+<td>200 到 3000 元</td>
+<td>单机 Docker: API + 比对进程池 + Postgres; 108 MB 模型常驻不到 1 GB 内存</td>
+</tr>
+<tr>
+<td>对象存储</td>
+<td>100 GB 标准存储</td>
+<td>约 150 元</td>
+<td>0.12 元 / GB / 月; 存加密素材 + 缩略图</td>
+</tr>
+<tr>
+<td>公网流量</td>
+<td>出方向 0.5 元 / GB</td>
+<td>100 到 500 元</td>
+<td>主要是前端资源与导出下载; 图片下载是入方向, 免费</td>
+</tr>
+<tr>
+<td>域名 + 证书</td>
+<td>.com / .cn + Let's Encrypt</td>
+<td>约 60 元</td>
+<td>备案免费</td>
+</tr>
+<tr>
+<td>备份</td>
+<td>对象存储归档 0.015 元 / GB / 月</td>
+<td>约 20 元</td>
+<td>日备份 Postgres</td>
+</tr>
+<tr>
+<td><strong>合计</strong></td>
+<td></td>
+<td><strong>约 500 到 4000 元 / 年</strong></td>
+<td>单实例可支撑数百租户的一期负载</td>
+</tr>
+</tbody>
+</table></div>
+<p>不需要的: GPU(CPU 足够)、Redis(单实例进程内限流 + 任务表轮询)、RDS(自建 Postgres, 日备份到对象存储)、消息队列。</p>
+<h3 id="43-100">4.3 变动成本(每次检索, 100 条商品)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项</th>
+<th>量</th>
+<th>成本</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>联盟 API 调用</td>
+<td>约 5 到 10 次(每页 20 到 50 条)</td>
+<td>0 元, 受配额约束</td>
+</tr>
+<tr>
+<td>图片下载</td>
+<td>100 x 100 KB = 10 MB, 入方向</td>
+<td>0 元</td>
+</tr>
+<tr>
+<td>比对算力</td>
+<td>100 x 0.9 s = 90 CPU 秒</td>
+<td>约 0.01 元(按 4 核 8G 年费折算)</td>
+</tr>
+<tr>
+<td>缩略图存储</td>
+<td>100 x 20 KB = 2 MB</td>
+<td>每年约 0.003 元</td>
+</tr>
+<tr>
+<td>导出报告</td>
+<td>1 次 PDF</td>
+<td>忽略</td>
+</tr>
+<tr>
+<td><strong>合计</strong></td>
+<td></td>
+<td><strong>约 0.01 到 0.05 元 / 次</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>可选的大模型(差异描述、二期规避建议): 单条线索几百 token, 国产模型 API 按百万 token 计费, 每条以厘计; 一期不上。</p>
+<h3 id="44">4.4 配额换算(决定能卖多少)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>平台</th>
+<th>配额</th>
+<th>每次检索 10 次调用</th>
+<th>可支撑</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>多多进宝个人</td>
+<td>2000 次 / 天</td>
+<td>200 次检索 / 天</td>
+<td>试用期够; 企业 10 万次 / 天 = 1 万次检索 / 天</td>
+</tr>
+<tr>
+<td>淘宝开放平台企业</td>
+<td>100 次 / 分 = 14 万次 / 天</td>
+<td>约 1.4 万次检索 / 天</td>
+<td>需受控排队, 单 AppKey 每分钟只能跑 10 次检索</td>
+</tr>
+<tr>
+<td>淘宝联盟网站应用</td>
+<td>100 万 / 天</td>
+<td>10 万次检索 / 天</td>
+<td>上线后默认额度</td>
+</tr>
+</tbody>
+</table></div>
+<p>结论: <strong>平台共享 AppKey 下, 排队与限流是必需的设计, 不是可选项</strong>; 租户自带 AppKey(BYO)把配额和协议风险分摊到用户, 应作为付费档位。</p>
+<h3 id="45">4.5 定价空间</h3>
+<p>传统方案 10 到 20 元 / 张、商标监测年费 5000 到 10000 元; 我们边际成本 0.05 元 / 次以内, 固定成本每年几千元。即使按"素材集 x 平台 x 周期"定价到每租户 1000 到 3000 元 / 年, 毛利仍在 90% 以上, 与 PRD "平价化"定位一致, 且留有 BYO 与增值报告的分层空间。</p>
+<hr />
+<h2 id="_5">五、现在怎么做: 里程碑与验证门</h2>
+<pre class="mermaid">flowchart LR
+  W0[&quot;W0 并行启动<br/>多多进宝注册 / 域名备案 / 1688 入驻<br/>法务评估 / 平台层 6 项 / Fake 适配器&quot;] --> M1
+  M1[&quot;M1 第 2 周末<br/>拼多多真实 API 端到端<br/>素材 -> 检索 -> 比对 -> 线索&quot;] --> G1{数据源可用?}
+  G1 -- 是 --> M2[&quot;M2 第 4 周末<br/>200 组真实样本校准<br/>精确率 / 召回率 报告&quot;]
+  G1 -- 否 --> P1[&quot;转向: BYO 凭据 / 1688 官方图搜<br/>或与产品重谈数据源红线&quot;]
+  M2 --> G2{高风险档精确率 >= 80%?}
+  G2 -- 是 --> M3[&quot;M3 第 6 到 7 周末<br/>MVP 可试用: 导出 / 日志 / 看板 / 淘宝接入&quot;]
+  G2 -- 否 --> T[&quot;调权重 / 加 OCR 维度 / 换 Chinese-CLIP<br/>再校准一轮&quot;]
+</pre>
+<h3 id="w0">W0(本周, 并行)</h3>
+<ul>
+<li>运营: 注册多多进宝并备案 PID; 购买域名, 提交 ICP 备案; 1688 开放平台企业入驻, 申请"图搜分销商品"; 京东联盟先不申请。</li>
+<li>法务 / 产品: 联盟 API 用途条款结论; 免责文案与禁用词表初稿; 回复 Q1 到 Q12。</li>
+<li>技术(可立即开工, 不依赖任何审批): 平台层 tenancy / audit / storage / ratelimit / guardrail / tasks; iam 加组织; material 模块; similarity 引擎(把 spike 变成 <code>Protocol</code> + 实现 + 单测); channel 适配器接口 + Fake 适配器(用录制的 JSON 响应)。</li>
+</ul>
+<h3 id="m1-2">M1: 真实数据端到端(第 2 周末)</h3>
+<ul>
+<li>多多进宝适配器接真实 API, 关键词检索 -&gt; 下载主图 -&gt; 比对 -&gt; 线索列表能在页面上看到。</li>
+<li>验证门 G1: 接口是否稳定返回主图 / 标题 / 店铺; 2000 次 / 天是否够开发与试用; PID 备案是否顺利。不通过则触发转向。</li>
+</ul>
+<h3 id="m2-4">M2: 准确率校准(第 4 周末)</h3>
+<ul>
+<li>用真实商品图组 200 组正负样本(用户素材 x API 返回商品), 由律师 / 产品标注, 网格搜索权重与阈值, 产出精确率 / 召回率表并写入后台默认配置。</li>
+<li>验证门 G2: 高风险档精确率 &gt;= 80%(误报可由人工复核兜底, 但太高会失去信任)。</li>
+</ul>
+<h3 id="m3-mvp-6-7">M3: MVP(第 6 到 7 周末)</h3>
+<ul>
+<li>淘宝联盟接入(此时备案应已通过)、导出 Excel / PDF、审计日志页、看板; 邀请 3 到 5 家试用。</li>
+</ul>
+<hr />
+<h2 id="_6">六、第三方数据源采买评估(凡是要"爬"的地方)</h2>
+<p>官方联盟 API 只覆盖"可推广商品池", 抖音 / 小红书没有第三方可用的公开商品搜索接口, 京东审批可能不过, 以图搜同款只有 1688 官方提供。这些缺口要么采买第三方数据 API, 要么采买账号 + 代理自建采集。本节把两条路的供应商、价格、法律责任和架构影响算清楚。</p>
+<h3 id="61">6.1 每个平台的数据获取路径</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>平台</th>
+<th>官方联盟 API</th>
+<th>官方图搜</th>
+<th>第三方数据 API</th>
+<th>结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>淘宝 / 天猫</td>
+<td>淘宝客物料搜索(需备案网站)</td>
+<td>无(拍立淘只在 APP 内)</td>
+<td>万邦 item_search 0.022 元 / 次, 拍立淘 item_search_img 0.05 元 / 次</td>
+<td>官方为主, 第三方补"全站关键词 + 图搜"</td>
+</tr>
+<tr>
+<td>京东</td>
+<td>京东联盟(门槛最高, 可能被拒)</td>
+<td>无</td>
+<td>万邦 jd.item_search_pro 0.05 元 / 次, 图搜 0.05 元 / 次</td>
+<td>审批不过就走第三方</td>
+</tr>
+<tr>
+<td>拼多多</td>
+<td>多多进宝(个人当天可用)</td>
+<td>无</td>
+<td>万邦需单独充值, 价格面议</td>
+<td>官方为主</td>
+</tr>
+<tr>
+<td>1688</td>
+<td>linkplus 分销搜索</td>
+<td><strong>官方图搜</strong>(图搜分销商品)</td>
+<td>万邦 item_search / item_search_img</td>
+<td>官方为主</td>
+</tr>
+<tr>
+<td>抖音电商</td>
+<td>无(抖店 API 需店铺授权)</td>
+<td>无</td>
+<td>Just One API(商品详情 / 店铺, 价格登录可见); TikHub 只有短视频 / 直播, 无抖店商品</td>
+<td>只能第三方, 且"商品搜索"能力要先验证</td>
+</tr>
+<tr>
+<td>小红书</td>
+<td>无</td>
+<td>无</td>
+<td>TikHub 0.01 美元 / 次(笔记 / 商品公开数据), Just One API 小红书电商商品搜索</td>
+<td>只能第三方</td>
+</tr>
+<tr>
+<td>快手 / 得物 / 微店 / 唯品会 / 苏宁</td>
+<td>无</td>
+<td>无</td>
+<td>万邦 A 类 0.022 元 / 次</td>
+<td>二期按需开</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="62">6.2 供应商与价格(已核实)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>供应商</th>
+<th>覆盖</th>
+<th>关键接口与单价</th>
+<th>包月 / 包年</th>
+<th>注意</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>万邦 onebound(价目表 2026-03-01)</td>
+<td>淘宝 / 天猫、1688、京东、阿里巴巴国际、苏宁、唯品会、得物、微店、快手等 20 多家; 拼多多单独充值; <strong>无抖音、小红书</strong></td>
+<td>A 类商品搜索 / 详情 0.022 元 / 次; B 类图片搜索(淘宝 / 1688 / 京东 / 阿里巴巴 / 得物)0.05 元 / 次; C 类用户与交易 0.09 元 / 次; jd.item_search_pro 0.05 元 / 次</td>
+<td>A 类 1500 元 / 月(5000 次 / 天, 一年起租, 约 0.01 元 / 次); B 类 4500 元 / 月; C 类 6000 元 / 月; 独立资源池 24000 元 / 年</td>
+<td>测试需预交 1000 元押金; 特殊接口"随行就市"; 包月不可拆、当日未用完不补</td>
+</tr>
+<tr>
+<td>Just One API</td>
+<td>40 多个平台, 含抖音电商(商品详情 / 店铺)、小红书电商(商品搜索)、淘宝、京东</td>
+<td>登录控制台后可见, 有免费试用</td>
+<td>-</td>
+<td>实时采集"几秒返回", 无 SLA, 无合规声明</td>
+</tr>
+<tr>
+<td>TikHub</td>
+<td>16 个社媒平台: 小红书、抖音短视频 / 直播、TikTok 等; <strong>不含淘宝 / 京东 / 拼多多 / 抖店</strong></td>
+<td>0.01 美元 / 次, 百万次以上有折扣</td>
+<td>RPS 包 5 到 55 美元 / 月</td>
+<td>声称 99.9% 可用, 400 错误要重试; 声明"只返回公开数据, 用户自行负责使用合规"</td>
+</tr>
+<tr>
+<td>Bright Data / Oxylabs(海外)</td>
+<td>全球主流站点, 国内平台覆盖弱</td>
+<td>3 美元 / 1000 页; 0.25 美元 / 1000 条结果, 只按成功计费</td>
+<td>-</td>
+<td>跨境二期再看</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="63">6.3 三条路线对比</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>路线</th>
+<th>覆盖</th>
+<th>单次检索(100 条)成本</th>
+<th>法律责任</th>
+<th>稳定性</th>
+<th>结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A 官方联盟 / 官方图搜</td>
+<td>淘宝、京东、拼多多、1688 的推广商品池</td>
+<td>0 元(受配额)</td>
+<td>最低; 风险是开发者协议(封 AppKey)</td>
+<td>高, 有 SLA 与文档</td>
+<td><strong>默认路线</strong></td>
+</tr>
+<tr>
+<td>B 采买第三方数据 API</td>
+<td>补全站关键词、图搜、抖音、小红书</td>
+<td>关键词 5 页 x 0.022 = 0.11 元; 图搜 0.05 元; 京东 0.25 元; 小红书 0.07 元</td>
+<td>中; 抓取责任在供应商, 我方有<strong>来源审查义务</strong>, 明知非法则有共犯风险</td>
+<td>中; 平台风控升级时会波动、涨价("随行就市")</td>
+<td><strong>扩展路线, 经法务审查后接入</strong></td>
+</tr>
+<tr>
+<td>C 采买账号 + 代理自建爬虫</td>
+<td>理论上全覆盖</td>
+<td>住宅代理 5 元 / GB 起 + 账号 + 开发维护(每平台持续投入)</td>
+<td>高; 买卖 / 租用互联网账号触《反电信网络诈骗法》第 31 条, 有帮信罪判例; 破解 APP 防护构成提供侵入计算机信息系统程序罪(得物案, 违法所得 60 万判刑)</td>
+<td>低; 账号封禁、签名算法变更需持续对抗</td>
+<td><strong>排除</strong>, 不做</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="64-b">6.4 法律责任边界(路线 B)</h3>
+<ul>
+<li>民事: 数据不正当竞争案的裁判要点是"实质性替代 + 技术措施 + 竞争关系"。我们不向公众提供商品数据、不替代平台流量、用途是权利人维权, 正当性比"一键搬家 / 比价"类业务强得多; 但《网络反不正当竞争暂行规定》第 19 条禁止"利用技术手段非法获取他人合法持有的数据", 抓取行为本身的合法性由供应商承担。</li>
+<li>下游责任: 律师意见一致认为购买方有<strong>来源合法性审查义务</strong>; 若"明知"数据来自破解、且数据含个人信息, 可能构成侵犯公民个人信息罪的共犯。因此<strong>只采购公开商品信息(标题、主图、价格、销量、店铺名), 明确不采店主姓名、电话、地址</strong>。PRD 4.4.2 的"商户地址"字段在第三方路线下更要去掉。</li>
+<li>刑事红线: 不买账号、不买"破解版"爬虫程序、不自行绕过验证码 / 签名。这是路线 C 被排除的原因。</li>
+</ul>
+<h3 id="65-api">6.5 合规护栏(接入第三方 API 的前提)</h3>
+<ol>
+<li>采购合同写入: 供应商承诺数据来源合法、不含个人信息、不绕过技术防护措施; 因来源违法导致的损失由供应商赔偿; 我方有权审计。</li>
+<li>系统只请求商品公开字段, 响应落库前按白名单过滤, 不存原始响应。</li>
+<li>每条线索记录 <code>source_kind</code>(official_affiliate / official_image_search / third_party_api)和供应商名, 审计日志与导出报告如实标注数据来源级别, 对应 PRD "数据来源可追溯"。</li>
+<li>第三方数据源默认关闭, 由租户在知情条款下开启(或作为付费档), 平台不默认替所有用户承担该风险。</li>
+<li>供应商双活: 同一平台至少两家可切换, 单家涨价或停服不影响主流程。</li>
+</ol>
+<h3 id="66">6.6 对成本模型的影响</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>场景</th>
+<th>官方路线</th>
+<th>加第三方 API</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单次检索 100 条(淘宝关键词)</td>
+<td>约 0.01 元</td>
+<td>约 0.12 元</td>
+</tr>
+<tr>
+<td>单次检索含图搜 + 京东 + 小红书</td>
+<td>不可用</td>
+<td>约 0.5 元</td>
+</tr>
+<tr>
+<td>一个租户每周巡检: 3 平台 x 5 关键词 x 5 页</td>
+<td>0 元</td>
+<td>每周约 1.65 元, 每年约 86 元</td>
+</tr>
+<tr>
+<td>2000 个租户每周巡检</td>
+<td>0 元, 需排队</td>
+<td>每月 60 万次, 万邦 A 类包月 1500 元 x 4 份 = 6000 元 / 月, 或独立资源池 24000 元 / 年</td>
+</tr>
+<tr>
+<td>试用 / 开发期</td>
+<td>0 元</td>
+<td>押金 1000 元 + 按次约 200 元 / 月</td>
+</tr>
+</tbody>
+</table></div>
+<p>即便全走第三方, 单次成本仍在 1 元以内, 是传统按张收费(10 到 20 元)的 1 / 20 以下; 商业模式不变, 但第三方费用应计入"扩展数据源"档位的定价。</p>
+<h3 id="67">6.7 对架构与冷启动的影响</h3>
+<ul>
+<li><code>channel</code> 模块的适配器接口加 <code>source_kind</code>, 供应商适配器与官方适配器同构; 增加"供应商配额 / 余额 / 单价"配置与用量计量(每次调用记账), 后台看板显示当月第三方费用。</li>
+<li>冷启动清单新增: 万邦开通测试(押金 1000 元, 1 天)、拼多多接口单独充值、采购合同与发票(法务 1 周)、供应商合规审查表。</li>
+<li>里程碑 M1 追加一个验证项: 用万邦 item_search 与 item_search_img 各跑 50 次, 记录成功率、延迟、字段完整度, 与多多进宝官方结果对比覆盖差异; 这决定"扩展数据源"档位是否值得卖。</li>
+</ul>
+<hr />
+<h2 id="_7">七、需要你现在拍板的事</h2>
+<ol>
+<li>数据源顺序按"拼多多 -&gt; 淘宝 -&gt; 1688 -&gt; 京东"起步, 是否同意。</li>
+<li>是否现在就买域名并提交 ICP 备案(它在淘宝联盟的关键路径上, 越晚越拖)。</li>
+<li>凭据模式: 平台共享 AppKey 起步, BYO 作为付费档位, 是否同意。</li>
+<li>技术侧是否按 W0 清单直接开工(不等资质审批, 用 Fake 适配器先做通链路)。</li>
+<li>第三方数据 API 按第六节口径接入: 官方为默认、第三方为租户知情开启的扩展档、不买账号不自建爬虫, 是否同意; 同意则先付万邦 1000 元押金开测。</li>
+</ol>
+    <div class="meta">本页由 Markdown 源文件生成; 流程图依赖 Mermaid(联网加载), 离线时以源文件中的 mermaid 代码为准。</div>
+  </main>
+</div>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  mermaid.initialize({ startOnLoad: true, theme: dark ? "dark" : "neutral", securityLevel: "loose" });
+</script>
+</body>
+</html>
