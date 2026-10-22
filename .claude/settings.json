@@ -24,5 +24,6 @@
       "SlashCommand"
     ]
   },
-  "enableAllProjectMcpServers": true
+  "enableAllProjectMcpServers": true,
+  "autoMemoryEnabled": false
 }

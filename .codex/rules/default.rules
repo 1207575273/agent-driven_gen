@@ -1,3 +1,0 @@
-# 项目级命令规则(Codex)。
-# 删除类命令不再二次确认(与 .claude/settings.json 一致): workspace-write 模式下工作区内直接执行。
-# 需要再加拦截时, 用 prefix_rule(pattern=[...], decision="prompt", justification="...", match=[...])。

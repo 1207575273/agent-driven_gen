@@ -11,6 +11,7 @@
     "deploy:down": "docker compose -f deploy/docker-compose.yml down",
     "gen:api": "node scripts/gen-api.mjs",
     "new:module": "node scripts/new-module.mjs",
+    "setup:codex": "node scripts/setup-codex.mjs",
     "lint:server": "uv run --directory server ruff check . && uv run --directory server ruff format --check .",
     "lint:web": "pnpm --filter web lint",
     "type:server": "uv run --directory server mypy .",
