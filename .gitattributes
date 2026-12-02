@@ -1,0 +1,2 @@
+# Keep formatter inputs and shell scripts consistent on Windows and Linux.
+* text=auto eol=lf
