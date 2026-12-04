@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useDebouncedValue } from "@/hooks/use-debounce";
 import type { Table } from "@tanstack/react-table";
-import { X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { type ComponentType, useEffect, useRef, useState } from "react";
 import { DataTableFacetedFilter } from "./faceted-filter";
 import { DataTableViewOptions } from "./view-options";
@@ -21,13 +21,15 @@ export interface FacetFilterDef {
 
 interface DataTableToolbarProps<TData> {
   table: Table<TData>;
+  onResetFilters?: () => void;
   searchPlaceholder?: string;
-  // 指定则按该列做本地列筛选; 不指定走 globalFilter(服务端模式用这个, 由 URL 同步成 ?q=)
   searchKey?: string;
   filters?: FacetFilterDef[];
 }
 
-// 全局搜索框: 输入先落本地草稿, 防抖后再写进表格状态(=> URL => 请求), 避免每个按键都打一次接口。
+const SEARCH_INPUT_CLASS = "h-11 w-full bg-card ps-10 shadow-none @xl/table:h-10 dark:bg-card";
+
+// 草稿与 URL 分开，防止每次键入都发请求。重置或后退需要同步回输入框。
 function GlobalSearchInput<TData>({
   table,
   placeholder,
@@ -35,7 +37,6 @@ function GlobalSearchInput<TData>({
   const current = (table.getState().globalFilter as string | undefined) ?? "";
   const [draft, setDraft] = useState(current);
   const debounced = useDebouncedValue(draft);
-  // 记录最后一次由本输入框推送出去的值, 用来区分"自己推的"与"外部改的"(重置 / 后退)
   const lastPushed = useRef(current);
 
   useEffect(() => {
@@ -57,15 +58,15 @@ function GlobalSearchInput<TData>({
       placeholder={placeholder}
       value={draft}
       onChange={(event) => setDraft(event.target.value)}
-      className="h-8 w-[150px] lg:w-[250px]"
+      className={SEARCH_INPUT_CLASS}
       aria-label={placeholder}
     />
   );
 }
 
-// 表格工具栏: 搜索框(按列或全局)+ 多面筛选 + 重置 + 列显隐。
 export function DataTableToolbar<TData>({
   table,
+  onResetFilters,
   searchPlaceholder = "搜索...",
   searchKey,
   filters = [],
@@ -75,50 +76,51 @@ export function DataTableToolbar<TData>({
   const searchColumn = searchKey ? table.getColumn(searchKey) : undefined;
 
   return (
-    <div className="flex items-center justify-between">
-      <div className="flex flex-1 flex-col-reverse items-start gap-y-2 sm:flex-row sm:items-center sm:gap-x-2">
+    <section
+      aria-label="列表查询"
+      data-slot="table-controls"
+      className="flex flex-wrap items-center gap-2.5 @xl/table:gap-3"
+    >
+      <div className="relative min-w-0 basis-full @xl/table:max-w-sm @xl/table:flex-1 @xl/table:basis-56">
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        />
         {searchColumn ? (
           <Input
             placeholder={searchPlaceholder}
             value={(searchColumn.getFilterValue() as string | undefined) ?? ""}
             onChange={(event) => searchColumn.setFilterValue(event.target.value)}
-            className="h-8 w-[150px] lg:w-[250px]"
+            className={SEARCH_INPUT_CLASS}
             aria-label={searchPlaceholder}
           />
         ) : (
           <GlobalSearchInput table={table} placeholder={searchPlaceholder} />
         )}
-        <div className="flex gap-x-2">
-          {filters.map((filter) => {
-            const column = table.getColumn(filter.columnId);
-            if (!column) {
-              return null;
-            }
-            return (
-              <DataTableFacetedFilter
-                key={filter.columnId}
-                column={column}
-                title={filter.title}
-                options={filter.options}
-              />
-            );
-          })}
-        </div>
-        {isFiltered && (
-          <Button
-            variant="ghost"
-            onClick={() => {
-              table.resetColumnFilters();
-              table.setGlobalFilter("");
-            }}
-            className="h-8 px-2 lg:px-3"
-          >
+      </div>
+      <div className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-2 empty:hidden @xl/table:basis-auto">
+        {filters.map(({ columnId, title, options }) => {
+          const column = table.getColumn(columnId);
+          if (!column || (options.length === 0 && !column.getFilterValue())) {
+            return null;
+          }
+          return (
+            <DataTableFacetedFilter
+              key={columnId}
+              column={column}
+              title={title}
+              options={options}
+            />
+          );
+        })}
+        {isFiltered && onResetFilters && (
+          <Button variant="ghost" size="sm" className="h-10" onClick={onResetFilters}>
+            <X aria-hidden="true" />
             重置
-            <X className="ms-2 h-4 w-4" />
           </Button>
         )}
+        <DataTableViewOptions table={table} />
       </div>
-      <DataTableViewOptions table={table} />
-    </div>
+    </section>
   );
 }

@@ -4,6 +4,7 @@ import { ForbiddenError } from "@/features/errors";
 import { UserPlus } from "lucide-react";
 import { usePermission } from "../auth/hooks";
 import { PERM } from "../auth/permissions";
+import type { RoleCatalog } from "../components/role-options";
 import { UsersDialogs } from "../components/users-dialogs";
 import { UsersProvider, useUsers } from "../components/users-provider";
 import { UsersTable } from "../components/users-table";
@@ -12,18 +13,32 @@ import { useRoleOptionsQuery } from "../hooks";
 function UsersPrimaryButtons() {
   const { setOpen } = useUsers();
   return (
-    <Button onClick={() => setOpen("add")}>
-      <UserPlus className="size-4" />
+    <Button size="lg" className="h-11" onClick={() => setOpen("add")}>
+      <UserPlus aria-hidden="true" />
       新建用户
     </Button>
   );
 }
 
+function useUserRoleCatalog(): RoleCatalog {
+  const canRead = usePermission(PERM.roleRead);
+  const catalog = useRoleOptionsQuery(canRead);
+  if (!canRead) {
+    return { status: "forbidden" };
+  }
+  if (catalog.isError && !catalog.isFetching) {
+    return { status: "error", onRetry: () => void catalog.refetch() };
+  }
+  if (catalog.isSuccess) {
+    return { status: "ready", roles: catalog.data.items };
+  }
+  return { status: "loading" };
+}
+
 function UsersContent() {
   const canWrite = usePermission(PERM.userWrite);
-  // 角色只作为筛选项 / 分配用的选项; 用户列表本身由 UsersTable 按 URL 状态向服务端分页取
-  const roles = useRoleOptionsQuery();
-  const roleList = roles.data?.items ?? [];
+  const roleCatalog = useUserRoleCatalog();
+  const roleList = roleCatalog.status === "ready" ? roleCatalog.roles : [];
 
   return (
     <Main>
@@ -33,7 +48,7 @@ function UsersContent() {
         actions={canWrite && <UsersPrimaryButtons />}
       />
       <UsersTable roleOptions={roleList} canWrite={canWrite} />
-      {canWrite && <UsersDialogs roles={roleList} />}
+      {canWrite && <UsersDialogs roleCatalog={roleCatalog} />}
     </Main>
   );
 }

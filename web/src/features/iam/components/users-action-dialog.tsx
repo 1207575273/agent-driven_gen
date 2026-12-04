@@ -1,8 +1,8 @@
 import { PasswordInput } from "@/components/password-input";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -18,13 +18,14 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useId } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import type { Role, User } from "../api";
+import type { User } from "../api";
 import { useUserMutations } from "../hooks";
+import { type RoleCatalog, RoleOptions } from "./role-options";
 
 const PASSWORD_MIN = 6;
 
@@ -45,7 +46,7 @@ type UserForm = z.infer<typeof formSchema>;
 
 interface UsersActionDialogProps {
   currentRow?: User;
-  roles: Role[];
+  roleCatalog: RoleCatalog;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -53,11 +54,12 @@ interface UsersActionDialogProps {
 // 新建 / 编辑共用一个 Dialog: 新建填用户名 + 初始密码 + 角色; 编辑只改显示名与启用状态(密码与角色各有专门弹窗)。
 export function UsersActionDialog({
   currentRow,
-  roles,
+  roleCatalog,
   open,
   onOpenChange,
 }: UsersActionDialogProps) {
   const isEdit = Boolean(currentRow);
+  const formId = useId();
   const { create, update } = useUserMutations();
   const form = useForm<UserForm>({
     resolver: zodResolver(formSchema),
@@ -80,12 +82,17 @@ export function UsersActionDialog({
         },
   });
 
+  const hasUnverifiedRoles =
+    !isEdit && roleCatalog.status !== "ready" && form.watch("role_codes").length > 0;
   const close = () => {
     form.reset();
     onOpenChange(false);
   };
 
   const onSubmit = (values: UserForm) => {
+    if (hasUnverifiedRoles) {
+      return;
+    }
     if (currentRow) {
       update.mutate(
         {
@@ -116,139 +123,128 @@ export function UsersActionDialog({
       }}
     >
       <DialogContent className="sm:max-w-lg">
-        <DialogHeader className="text-start">
+        <DialogHeader className="pe-8 text-start">
           <DialogTitle>{isEdit ? "编辑用户" : "新建用户"}</DialogTitle>
           <DialogDescription>
-            {isEdit ? "修改显示名或启用状态。" : "填写账号信息并分配初始角色。"}
+            {isEdit ? "修改显示名或启用状态。" : "填写账号信息，角色可稍后分配。"}
           </DialogDescription>
         </DialogHeader>
-        <Form {...form}>
-          <form
-            id="user-form"
-            data-testid="user-create-form"
-            onSubmit={form.handleSubmit(onSubmit)}
-            className="space-y-4"
-          >
-            <FormField
-              control={form.control}
-              name="username"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>用户名</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="登录用, 创建后不可改"
-                      autoComplete="off"
-                      disabled={isEdit}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="display_name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>显示名</FormLabel>
-                  <FormControl>
-                    <Input placeholder="在界面上展示的名字" autoComplete="off" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            {isEdit ? (
+        <DialogBody>
+          <Form {...form}>
+            <form
+              id={formId}
+              data-testid="user-create-form"
+              onSubmit={form.handleSubmit(onSubmit)}
+              className="space-y-4"
+            >
               <FormField
                 control={form.control}
-                name="is_active"
+                name="username"
                 render={({ field }) => (
-                  <FormItem className="flex items-center justify-between rounded-md border p-3">
-                    <div className="space-y-0.5">
-                      <FormLabel>启用</FormLabel>
-                      <p className="text-xs text-muted-foreground">
-                        停用后立即无法登录, 已有会话也会失效。
-                      </p>
-                    </div>
+                  <FormItem>
+                    <FormLabel>用户名</FormLabel>
                     <FormControl>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                        aria-label="启用"
+                      <Input
+                        placeholder="登录用, 创建后不可改"
+                        autoComplete="off"
+                        disabled={isEdit}
+                        {...field}
                       />
                     </FormControl>
+                    <FormMessage />
                   </FormItem>
                 )}
               />
-            ) : (
-              <>
+              <FormField
+                control={form.control}
+                name="display_name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>显示名</FormLabel>
+                    <FormControl>
+                      <Input placeholder="在界面上展示的名字" autoComplete="off" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              {isEdit ? (
                 <FormField
                   control={form.control}
-                  name="password"
+                  name="is_active"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>初始密码</FormLabel>
+                    <FormItem className="flex items-center justify-between rounded-md border p-3">
+                      <div className="space-y-0.5">
+                        <FormLabel>启用</FormLabel>
+                        <p className="text-xs text-muted-foreground">
+                          停用后立即无法登录, 已有会话也会失效。
+                        </p>
+                      </div>
                       <FormControl>
-                        <PasswordInput
-                          placeholder={`至少 ${PASSWORD_MIN} 位`}
-                          autoComplete="new-password"
-                          {...field}
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                          aria-label="启用"
                         />
                       </FormControl>
-                      <FormMessage />
                     </FormItem>
                   )}
                 />
-                <FormField
-                  control={form.control}
-                  name="role_codes"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>角色</FormLabel>
-                      <div className="grid gap-2 rounded-md border p-3">
-                        {roles.length === 0 && (
-                          <p className="text-sm text-muted-foreground">暂无可分配的角色</p>
-                        )}
-                        {roles.map((role) => {
-                          const checked = field.value.includes(role.code);
-                          return (
-                            <div key={role.code} className="flex items-center gap-2 text-sm">
-                              <Checkbox
-                                id={`user-role-${role.code}`}
-                                checked={checked}
-                                onCheckedChange={(value) =>
-                                  field.onChange(
-                                    value
-                                      ? [...field.value, role.code]
-                                      : field.value.filter((code) => code !== role.code),
-                                  )
-                                }
-                              />
-                              <Label htmlFor={`user-role-${role.code}`} className="font-normal">
-                                {role.name}
-                                <span className="font-mono text-xs text-muted-foreground">
-                                  {role.code}
-                                </span>
-                              </Label>
-                            </div>
-                          );
-                        })}
-                      </div>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </>
-            )}
-          </form>
-        </Form>
-        <DialogFooter>
+              ) : (
+                <>
+                  <FormField
+                    control={form.control}
+                    name="password"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>初始密码</FormLabel>
+                        <FormControl>
+                          <PasswordInput
+                            placeholder={`至少 ${PASSWORD_MIN} 位`}
+                            autoComplete="new-password"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="role_codes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <fieldset className="min-w-0">
+                          <legend className="mb-2 text-sm font-medium">角色（可选）</legend>
+                          <RoleOptions
+                            catalog={roleCatalog}
+                            selectedCodes={field.value}
+                            onChange={field.onChange}
+                          />
+                          {hasUnverifiedRoles && (
+                            <p className="mt-2 text-sm text-muted-foreground">
+                              目录恢复后可提交已选角色。
+                            </p>
+                          )}
+                        </fieldset>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </>
+              )}
+            </form>
+          </Form>
+        </DialogBody>
+        <DialogFooter className="flex-row flex-wrap justify-end border-t pt-3">
           <Button type="button" variant="outline" onClick={close}>
             取消
           </Button>
-          <Button type="submit" form="user-form" disabled={create.isPending || update.isPending}>
+          <Button
+            type="submit"
+            form={formId}
+            disabled={create.isPending || update.isPending || hasUnverifiedRoles}
+          >
             {isEdit ? "保存" : "创建"}
           </Button>
         </DialogFooter>

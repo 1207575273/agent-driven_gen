@@ -15,7 +15,7 @@
     @apply overflow-x-hidden;
   }
   body {
-    @apply min-h-svh w-full bg-background text-foreground;
+    @apply min-h-svh w-full bg-background font-sans text-foreground antialiased;
   }
 
   /* Radix 打开弹层时会锁 body 滚动, 与粘性 Header 冲突, 这里放开 */

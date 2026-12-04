@@ -30,14 +30,18 @@ export function DataTableColumnHeader<TData, TValue>({
     <div className={cn("flex items-center gap-2", className)}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className="-ms-3 h-8 data-[state=open]:bg-accent">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ms-2 h-8 gap-1 px-2 @lg/table:gap-2 data-[state=open]:bg-accent"
+          >
             <span>{title}</span>
             {sorted === "desc" ? (
-              <ArrowDown className="ms-2 h-4 w-4" />
+              <ArrowDown className="size-3.5" />
             ) : sorted === "asc" ? (
-              <ArrowUp className="ms-2 h-4 w-4" />
+              <ArrowUp className="size-3.5" />
             ) : (
-              <ChevronsUpDown className="ms-2 h-4 w-4" />
+              <ChevronsUpDown className="size-3.5" />
             )}
           </Button>
         </DropdownMenuTrigger>

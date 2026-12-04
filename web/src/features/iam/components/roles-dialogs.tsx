@@ -7,7 +7,7 @@ export function RolesDialogs() {
   const { open, setOpen, currentRow, setCurrentRow } = useRoles();
   const closeAndReset = () => {
     setOpen(null);
-    setTimeout(() => setCurrentRow(null), 300);
+    setCurrentRow(null);
   };
   return (
     <>

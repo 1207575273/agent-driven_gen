@@ -12,10 +12,8 @@ import { Input } from "@/components/ui/input";
 import { describeError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, LogIn } from "lucide-react";
+import { CircleAlert, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { useLocation, useNavigate } from "react-router-dom";
-import { toast } from "sonner";
 import { z } from "zod";
 import { useLogin } from "../auth/hooks";
 
@@ -25,33 +23,19 @@ const formSchema = z.object({
 });
 type LoginForm = z.infer<typeof formSchema>;
 
-// 登录表单: 校验在前端, 认证失败的 detail 来自后端并用 toast 显示; 成功后回到来源页。
 export function UserAuthForm({ className }: { className?: string }) {
-  const navigate = useNavigate();
-  const location = useLocation();
   const login = useLogin();
-  const from = (location.state as { from?: string } | null)?.from ?? "/";
-
   const form = useForm<LoginForm>({
     resolver: zodResolver(formSchema),
     defaultValues: { username: "", password: "" },
   });
 
-  const onSubmit = (values: LoginForm) => {
-    login.mutate(values, {
-      onSuccess: () => {
-        toast.success("登录成功");
-        navigate(from, { replace: true });
-      },
-      onError: (error) => toast.error(describeError(error)),
-    });
-  };
-
   return (
     <Form {...form}>
       <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        className={cn("grid gap-3", className)}
+        onSubmit={form.handleSubmit((values) => login.mutate(values))}
+        className={cn("grid gap-4", className)}
+        aria-busy={login.isPending}
         data-testid="login-form"
       >
         <FormField
@@ -61,7 +45,7 @@ export function UserAuthForm({ className }: { className?: string }) {
             <FormItem>
               <FormLabel>用户名</FormLabel>
               <FormControl>
-                <Input placeholder="admin" autoComplete="username" {...field} />
+                <Input className="h-11" autoComplete="username" autoCapitalize="none" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -74,15 +58,28 @@ export function UserAuthForm({ className }: { className?: string }) {
             <FormItem>
               <FormLabel>密码</FormLabel>
               <FormControl>
-                <PasswordInput placeholder="********" autoComplete="current-password" {...field} />
+                <PasswordInput
+                  className="[&>input]:h-11"
+                  autoComplete="current-password"
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-        <Button className="mt-2" disabled={login.isPending}>
-          {login.isPending ? <Loader2 className="animate-spin" /> : <LogIn />}
-          登录
+        {login.isError && (
+          <p
+            role="alert"
+            className="flex items-start gap-2 rounded-md border border-destructive/30 px-3 py-2 text-sm"
+          >
+            <CircleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
+            {describeError(login.error)}
+          </p>
+        )}
+        <Button className="mt-1 h-11" disabled={login.isPending}>
+          {login.isPending && <Loader2 className="motion-safe:animate-spin" aria-hidden="true" />}
+          {login.isPending ? "登录中" : "登录"}
         </Button>
       </form>
     </Form>

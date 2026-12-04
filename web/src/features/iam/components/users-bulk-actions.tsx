@@ -5,24 +5,25 @@ import type { Table } from "@tanstack/react-table";
 import { Trash2, UserRoundCheck, UserRoundX } from "lucide-react";
 import { useState } from "react";
 import type { User } from "../api";
-import { useUserMutations } from "../hooks";
+import { useIsUserBulkPending, useUserMutations } from "../hooks";
 
 // 多选后的批量操作: 启用 / 停用直接执行, 删除要二次确认。
 export function UsersBulkActions({ table }: { table: Table<User> }) {
   const { bulkUpdate, bulkRemove } = useUserMutations();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const selectedIds = table.getFilteredSelectedRowModel().rows.map((row) => row.original.id);
-  const busy = bulkUpdate.isPending || bulkRemove.isPending;
+  const busy = useIsUserBulkPending();
 
-  const setActive = (is_active: boolean) =>
+  const setActive = (isActive: boolean) =>
     bulkUpdate.mutate(
-      { ids: selectedIds, body: { is_active } },
-      { onSuccess: () => table.resetRowSelection() },
+      { ids: selectedIds, isActive },
+      { onSettled: () => table.resetRowSelection() },
     );
 
   return (
     <>
       <DataTableBulkActions table={table} entityName="用户">
+        {busy && <output className="text-sm text-muted-foreground">处理中</output>}
         <Button variant="outline" size="sm" disabled={busy} onClick={() => setActive(true)}>
           <UserRoundCheck className="size-4" />
           启用
@@ -32,8 +33,9 @@ export function UsersBulkActions({ table }: { table: Table<User> }) {
           停用
         </Button>
         <Button
-          variant="destructive"
+          variant="ghost"
           size="sm"
+          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
           disabled={busy}
           onClick={() => setConfirmDelete(true)}
         >
@@ -51,7 +53,7 @@ export function UsersBulkActions({ table }: { table: Table<User> }) {
         isLoading={bulkRemove.isPending}
         handleConfirm={() =>
           bulkRemove.mutate(selectedIds, {
-            onSuccess: () => {
+            onSettled: () => {
               setConfirmDelete(false);
               table.resetRowSelection();
             },

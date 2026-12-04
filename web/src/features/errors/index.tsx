@@ -1,7 +1,7 @@
+import { Main } from "@/components/layout/main";
 import { Button } from "@/components/ui/button";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
-// 错误页统一形态: 大号状态码 + 一句说明 + 返回 / 回首页。
 function ErrorPage({
   code,
   title,
@@ -9,24 +9,30 @@ function ErrorPage({
 }: { code: string; title: string; description: string }) {
   const navigate = useNavigate();
   return (
-    <div className="flex min-h-[60vh] w-full flex-col items-center justify-center gap-2 p-6 text-center">
-      <h1 className="text-[6rem] leading-tight font-bold tabular-nums">{code}</h1>
-      <span className="font-medium">{title}</span>
-      <p className="max-w-md text-sm text-muted-foreground">{description}</p>
-      <div className="mt-6 flex gap-3">
-        <Button variant="outline" onClick={() => navigate(-1)}>
-          返回上一页
-        </Button>
-        <Button onClick={() => navigate("/")}>回到工作台</Button>
-      </div>
-    </div>
+    <Main className="flex min-h-[min(28rem,76dvh)] flex-col justify-center">
+      <section className="grid max-w-3xl overflow-hidden rounded-xl border bg-card @xl/content:grid-cols-[10rem_minmax(0,1fr)]">
+        <p className="flex items-center bg-shell px-5 py-4 font-mono text-4xl font-semibold text-primary tabular-nums @xl/content:justify-center @xl/content:text-5xl">
+          {code}
+        </p>
+        <div className="min-w-0 p-5 @lg/content:p-8">
+          <h1 className="text-2xl font-semibold tracking-tight @lg/content:text-3xl">{title}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <Button asChild>
+              <Link to="/">回到工作台</Link>
+            </Button>
+            <Button variant="outline" onClick={() => navigate(-1)}>
+              返回上一页
+            </Button>
+          </div>
+        </div>
+      </section>
+    </Main>
   );
 }
 
 export function NotFoundError() {
-  return (
-    <ErrorPage code="404" title="页面不存在" description="链接可能已失效, 或者页面被移动了。" />
-  );
+  return <ErrorPage code="404" title="页面不存在" description="链接可能已失效，或页面已移动。" />;
 }
 
 export function ForbiddenError() {
@@ -34,7 +40,7 @@ export function ForbiddenError() {
     <ErrorPage
       code="403"
       title="没有访问权限"
-      description="当前账号的角色不包含这个页面所需的权限码, 请联系管理员分配。"
+      description="当前账号缺少此页面所需的权限。需要访问时，请联系管理员。"
     />
   );
 }
@@ -47,8 +53,8 @@ export function GeneralError() {
   return (
     <ErrorPage
       code="500"
-      title="出了点问题"
-      description="页面渲染失败, 刷新一下; 若持续出现请反馈给管理员。"
+      title="页面没有正常加载"
+      description="请刷新页面。如果问题持续，请联系管理员。"
     />
   );
 }

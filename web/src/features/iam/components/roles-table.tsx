@@ -61,7 +61,7 @@ export function RolesTable({ canWrite }: { canWrite: boolean }) {
   const columns = useMemo(() => buildRolesColumns(canWrite), [canWrite]);
 
   const query = useMemo(() => toRolesListQuery(urlState), [urlState]);
-  const { data, isPending } = useRolesQuery(query);
+  const { data, isPending, isPlaceholderData, isError, refetch } = useRolesQuery(query);
   const total = data?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / urlState.pagination.pageSize));
 
@@ -90,15 +90,19 @@ export function RolesTable({ canWrite }: { canWrite: boolean }) {
 
   const { ensurePageInRange } = urlState;
   useEffect(() => {
-    if (data) {
+    if (data && !isPlaceholderData && !isError) {
       ensurePageInRange(pageCount);
     }
-  }, [data, pageCount, ensurePageInRange]);
+  }, [data, isPlaceholderData, isError, pageCount, ensurePageInRange]);
 
   return (
     <DataTable
       table={table}
+      label="角色列表"
+      onResetFilters={urlState.resetFilters}
       isLoading={isPending}
+      isUpdating={isPlaceholderData}
+      error={isError ? { title: "角色列表加载失败", onRetry: () => void refetch() } : undefined}
       searchPlaceholder="搜索角色码 / 名称..."
       filters={[{ columnId: "is_system", title: "类型", options: Object.values(ROLE_KIND) }]}
       emptyTitle="没有角色"

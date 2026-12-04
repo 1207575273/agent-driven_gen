@@ -37,14 +37,14 @@ export function NavUser({ user }: { user: Me }) {
                 size="lg"
                 className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
               >
-                <Avatar className="h-8 w-8 rounded-lg">
-                  <AvatarFallback className="rounded-lg">
+                <Avatar className="size-8 rounded-md">
+                  <AvatarFallback className="rounded-md bg-shell-raised text-shell-foreground">
                     {initials(user.display_name)}
                   </AvatarFallback>
                 </Avatar>
                 <div className="grid flex-1 text-start text-sm leading-tight">
                   <span className="truncate font-semibold">{user.display_name}</span>
-                  <span className="truncate text-xs text-muted-foreground">{roleNames}</span>
+                  <span className="truncate text-xs text-shell-muted">{roleNames}</span>
                 </div>
                 <ChevronsUpDown className="ms-auto size-4" />
               </SidebarMenuButton>

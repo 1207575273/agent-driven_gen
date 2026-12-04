@@ -15,11 +15,19 @@ export function DataTableViewOptions<TData>({ table }: { table: Table<TData> }) 
   const columns = table
     .getAllColumns()
     .filter((column) => column.getCanHide() && typeof column.accessorFn !== "undefined");
+  if (columns.length === 0) {
+    return null;
+  }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="ms-auto hidden h-8 lg:flex">
-          <Settings2 className="size-4" />
+        <Button
+          variant="outline"
+          size="sm"
+          className="ms-auto h-10 bg-card shadow-none dark:bg-card"
+          aria-label="显示列"
+        >
+          <Settings2 className="size-4" aria-hidden="true" />
           显示列
         </Button>
       </DropdownMenuTrigger>

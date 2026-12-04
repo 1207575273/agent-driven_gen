@@ -1,11 +1,8 @@
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import type { Table } from "@tanstack/react-table";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 
-// 选中行后底部浮出的批量操作条; 没选中就不渲染。
 export function DataTableBulkActions<TData>({
   table,
   entityName,
@@ -19,32 +16,21 @@ export function DataTableBulkActions<TData>({
   if (selectedCount === 0) {
     return null;
   }
+  const summary = `已选 ${selectedCount} 个${entityName}`;
   return (
     <div
       role="toolbar"
-      aria-label={`已选 ${selectedCount} 个${entityName}的批量操作`}
-      className="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 rounded-lg border bg-background p-2 shadow-md"
+      aria-label={`${summary}的批量操作`}
+      className="flex flex-wrap items-center justify-between gap-2 border-b border-primary-emphasis/25 bg-primary-subtle px-3 py-2 sm:px-4"
     >
-      <div className="flex items-center gap-x-2">
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={() => table.resetRowSelection()}
-          className="size-6 rounded-full"
-          aria-label="清除选择"
-        >
-          <X />
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm font-medium tabular-nums">{summary}</span>
+        <Button variant="ghost" size="sm" onClick={() => table.resetRowSelection()}>
+          <X aria-hidden="true" />
+          清除选择
         </Button>
-        <Separator className="h-5" orientation="vertical" />
-        <div className="flex items-center gap-x-1 text-sm">
-          <Badge variant="default" className="min-w-8 rounded-md">
-            {selectedCount}
-          </Badge>
-          <span className="hidden sm:inline">个{entityName}</span>已选
-        </div>
-        <Separator className="h-5" orientation="vertical" />
-        {children}
       </div>
+      <div className="flex flex-wrap items-center gap-2">{children}</div>
     </div>
   );
 }

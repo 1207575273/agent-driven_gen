@@ -11,8 +11,8 @@ import { RolesTable } from "../components/roles-table";
 function RolesPrimaryButtons() {
   const { setOpen } = useRoles();
   return (
-    <Button onClick={() => setOpen("add")}>
-      <Plus className="size-4" />
+    <Button size="lg" className="h-11" onClick={() => setOpen("add")}>
+      <Plus aria-hidden="true" />
       新建角色
     </Button>
   );
@@ -24,7 +24,7 @@ function RolesContent() {
     <Main>
       <PageHeader
         title="角色与权限"
-        description="角色绑定权限码, 用户绑定角色。权限码由各模块在代码里声明。"
+        description="为账号分配的角色定义可访问的功能。"
         actions={canWrite && <RolesPrimaryButtons />}
       />
       <RolesTable canWrite={canWrite} />

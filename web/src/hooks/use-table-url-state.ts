@@ -44,7 +44,9 @@ export interface TableUrlState {
   onColumnFiltersChange: OnChangeFn<ColumnFiltersState>;
   // 数据加载后校正: 当前页超出总页数时跳到最后一页
   ensurePageInRange: (pageCount: number) => void;
-  // 清掉本 hook 管理的全部键
+  // 清掉搜索和筛选，回到第一页，保留每页条数和排序。
+  resetFilters: () => void;
+  // 清掉本 hook 管理的全部键。
   reset: () => void;
 }
 
@@ -201,19 +203,29 @@ export function useTableUrlState(options: TableUrlStateOptions = {}): TableUrlSt
     [pagination.pageIndex, update],
   );
 
-  const reset = useCallback(() => {
-    update((params) => {
-      for (const key of [KEY_PAGE, KEY_SIZE, KEY_SORT, KEY_ORDER]) {
-        params.delete(key);
-      }
+  const clearFilterParams = useCallback(
+    (params: URLSearchParams) => {
+      params.delete(KEY_PAGE);
       if (globalKey) {
         params.delete(globalKey);
       }
       for (const def of filterDefs) {
         params.delete(def.searchKey);
       }
+    },
+    [globalKey, filterDefs],
+  );
+
+  // 一次更新完成清除，避免两次导航都从旧查询串复制参数。
+  const resetFilters = useCallback(() => update(clearFilterParams), [clearFilterParams, update]);
+  const reset = useCallback(() => {
+    update((params) => {
+      clearFilterParams(params);
+      for (const key of [KEY_SIZE, KEY_SORT, KEY_ORDER]) {
+        params.delete(key);
+      }
     });
-  }, [update, globalKey, filterDefs]);
+  }, [clearFilterParams, update]);
 
   return {
     pagination,
@@ -225,6 +237,7 @@ export function useTableUrlState(options: TableUrlStateOptions = {}): TableUrlSt
     columnFilters,
     onColumnFiltersChange,
     ensurePageInRange,
+    resetFilters,
     reset,
   };
 }

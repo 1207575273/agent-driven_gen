@@ -36,7 +36,7 @@ export function mockFetch(routes: Record<string, (call: RecordedCall) => unknown
           404,
         );
       }
-      const result = handler(call);
+      const result = await handler(call);
       return result instanceof Response ? result : jsonResponse(result);
     },
   );

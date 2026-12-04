@@ -39,19 +39,23 @@ export function DataTableFacetedFilter<TData, TValue>({
         <Button
           variant="outline"
           size="sm"
-          className="h-8 border-dashed"
+          className={cn(
+            "h-10 max-w-full bg-card shadow-none dark:bg-card",
+            selectedValues.size > 0 &&
+              "border-primary-emphasis bg-primary-subtle text-primary-emphasis dark:border-primary-emphasis dark:bg-primary-subtle",
+          )}
           aria-label={`按${title}筛选`}
         >
           <PlusCircle className="size-4" />
           {title}
           {selectedValues.size > 0 && (
             <>
-              <Separator orientation="vertical" className="mx-2 h-4" />
-              <Badge variant="secondary" className="rounded-sm px-1 font-normal lg:hidden">
+              <Separator orientation="vertical" className="mx-1 h-4" />
+              <Badge variant="secondary" className="rounded-sm px-1 font-normal @2xl/table:hidden">
                 {selectedValues.size}
               </Badge>
-              <div className="hidden gap-1 lg:flex">
-                {selectedValues.size > MAX_INLINE_BADGES ? (
+              <div className="hidden min-w-0 gap-1 @2xl/table:flex">
+                {selectedValues.size > MAX_INLINE_BADGES || options.length === 0 ? (
                   <Badge variant="secondary" className="rounded-sm px-1 font-normal">
                     已选 {selectedValues.size} 项
                   </Badge>
@@ -62,9 +66,11 @@ export function DataTableFacetedFilter<TData, TValue>({
                       <Badge
                         key={option.value}
                         variant="secondary"
-                        className="rounded-sm px-1 font-normal"
+                        className="min-w-0 shrink rounded-sm px-1 font-normal"
                       >
-                        {option.label}
+                        <span className="max-w-28 truncate" title={option.label}>
+                          {option.label}
+                        </span>
                       </Badge>
                     ))
                 )}
@@ -84,6 +90,8 @@ export function DataTableFacetedFilter<TData, TValue>({
                 return (
                   <CommandItem
                     key={option.value}
+                    className="items-start"
+                    aria-label={isSelected ? `${option.label}，已选` : option.label}
                     onSelect={() => {
                       if (isSelected) {
                         selectedValues.delete(option.value);
@@ -96,7 +104,7 @@ export function DataTableFacetedFilter<TData, TValue>({
                   >
                     <div
                       className={cn(
-                        "flex size-4 items-center justify-center rounded-sm border",
+                        "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-sm border",
                         isSelected
                           ? "border-primary-emphasis bg-primary text-primary-foreground"
                           : "border-input [&_svg]:invisible",
@@ -105,7 +113,7 @@ export function DataTableFacetedFilter<TData, TValue>({
                       <Check className="size-4" />
                     </div>
                     {option.icon && <option.icon className="size-4 text-muted-foreground" />}
-                    <span>{option.label}</span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{option.label}</span>
                     {facets.get(option.value) !== undefined && (
                       <span className="ms-auto flex h-4 w-4 items-center justify-center font-mono text-xs">
                         {facets.get(option.value)}

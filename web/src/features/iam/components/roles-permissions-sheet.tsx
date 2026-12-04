@@ -1,3 +1,4 @@
+import { RequestError } from "@/components/request-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -64,8 +65,8 @@ export function RolesPermissionsSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="flex w-full flex-col sm:max-w-md">
-        <SheetHeader className="text-start">
+      <SheetContent className="flex w-full flex-col gap-0 sm:max-w-md">
+        <SheetHeader className="shrink-0 border-b pe-12 text-start">
           <SheetTitle className="flex items-center gap-2">
             绑定权限
             <Badge variant="secondary" className="font-mono font-normal">
@@ -75,14 +76,22 @@ export function RolesPermissionsSheet({
           <SheetDescription>勾选后保存, 持有该角色的用户下一次请求即生效。</SheetDescription>
         </SheetHeader>
 
-        <ScrollArea className="flex-1 px-4">
-          {permissions.isPending ? (
+        <ScrollArea className="min-h-0 flex-1 px-4 py-3">
+          {permissions.isError && (
+            <RequestError
+              title="权限目录加载失败"
+              onRetry={() => void permissions.refetch()}
+              className="rounded-md border bg-card"
+            />
+          )}
+          {permissions.isPending && (
             <div className="space-y-3 py-2">
               <Skeleton className="h-5 w-1/2" />
               <Skeleton className="h-5 w-2/3" />
               <Skeleton className="h-5 w-1/3" />
             </div>
-          ) : (
+          )}
+          {permissions.isSuccess && (
             <div className="space-y-6 py-2">
               {wildcard && (
                 <section className="rounded-md border p-3">
@@ -157,7 +166,7 @@ export function RolesPermissionsSheet({
           </Button>
           <Button
             type="button"
-            disabled={setPermissions.isPending || permissions.isPending}
+            disabled={setPermissions.isPending || !permissions.isSuccess}
             onClick={() =>
               setPermissions.mutate(
                 { id: currentRow.id, permissionCodes: Array.from(selected) },

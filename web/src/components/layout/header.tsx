@@ -1,39 +1,22 @@
-import { Separator } from "@/components/ui/separator";
-import { SidebarTrigger } from "@/components/ui/sidebar";
+import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
-import { type ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 
-const SHADOW_SCROLL_THRESHOLD = 10;
-
-// 粘性顶栏: 左侧折叠按钮 + 面包屑, 右侧由调用方放搜索 / 主题 / 头像。滚动后加一条阴影与毛玻璃底。
 export function Header({ children, className }: { children?: ReactNode; className?: string }) {
-  const [offset, setOffset] = useState(0);
-
-  useEffect(() => {
-    const onScroll = () => setOffset(document.body.scrollTop || document.documentElement.scrollTop);
-    document.addEventListener("scroll", onScroll, { passive: true });
-    return () => document.removeEventListener("scroll", onScroll);
-  }, []);
-
-  const scrolled = offset > SHADOW_SCROLL_THRESHOLD;
+  const { isMobile, open, openMobile } = useSidebar();
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 h-16 w-full",
-        scrolled ? "shadow-sm" : "shadow-none",
+        "workspace-header sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 border-b bg-card px-4 text-foreground md:h-[4.25rem] @lg/content:gap-3 @lg/content:px-6 @3xl/content:px-8 @6xl/content:px-10",
         className,
       )}
     >
-      <div
-        className={cn(
-          "relative flex h-full items-center gap-3 border-b bg-background px-4 sm:gap-4",
-          scrolled && "bg-background/80 backdrop-blur",
-        )}
-      >
-        <SidebarTrigger variant="outline" className="max-md:scale-125" />
-        <Separator orientation="vertical" className="h-6" />
-        {children}
-      </div>
+      <SidebarTrigger
+        className="size-9"
+        aria-label="切换侧栏"
+        aria-expanded={isMobile ? openMobile : open}
+      />
+      {children}
     </header>
   );
 }

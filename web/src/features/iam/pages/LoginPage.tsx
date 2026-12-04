@@ -1,61 +1,63 @@
-import { BrandMark } from "@/components/brand-mark";
+import { BrandDrawing, BrandMark } from "@/components/brand-mark";
+import { ThemeSwitch } from "@/components/theme-switch";
 import { useAuthToken } from "@/lib/auth-token";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { UserAuthForm } from "../components/user-auth-form";
 
-const FEATURES = [
-  "模块化单体, 模块内固定四层, 读一个模块就会读所有模块",
-  "用户 / 角色 / 权限码开箱即用, 路由级权限守卫",
-  "接口类型由 openapi 生成, 前后端契约不漂移",
-];
-
-// 登录页: 左侧品牌面板(宽屏才显示), 右侧表单。已登录直接进工作台。
 export function LoginPage() {
   const token = useAuthToken();
+  const { state } = useLocation();
   if (token !== null) {
-    return <Navigate to="/" replace />;
+    const from = (state as { from?: string } | null)?.from ?? "/";
+    return <Navigate to={from} replace />;
   }
   return (
-    <div className="grid min-h-svh lg:grid-cols-2">
-      <div className="hidden flex-col justify-between border-r bg-muted p-10 lg:flex">
-        <div className="flex items-center gap-2 text-lg font-medium">
+    <main className="grid min-h-svh grid-rows-[auto_1fr] bg-card md:grid-cols-[47%_minmax(0,1fr)] md:grid-rows-1">
+      <header
+        data-slot="login-brand"
+        className="flex items-center justify-between gap-3 bg-shell px-5 py-3 text-shell-foreground md:flex-col md:items-start md:justify-center md:gap-12 md:px-8 md:py-12 lg:px-14 xl:px-16"
+      >
+        <div className="flex min-w-0 items-center gap-3 md:flex-col md:items-start md:gap-6">
           <BrandMark />
-          DDD Base
-        </div>
-        <div className="space-y-4">
-          <p className="text-lg font-medium">轻量 DDD 全栈基座</p>
-          <ul className="space-y-2 text-sm text-muted-foreground">
-            {FEATURES.map((feature) => (
-              <li key={feature} className="flex gap-2">
-                <span aria-hidden="true">-</span>
-                {feature}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          FastAPI + SQLAlchemy 2.0 / React + shadcn/ui
-        </p>
-      </div>
-
-      <div className="flex items-center justify-center p-6">
-        <div className="mx-auto flex w-full max-w-sm flex-col gap-6">
-          <div className="flex items-center gap-2 lg:hidden">
-            <BrandMark />
-            <span className="text-lg font-medium">DDD Base</span>
+          <div>
+            <p className="text-xl leading-none font-semibold tracking-tight md:text-5xl lg:text-6xl xl:text-7xl">
+              DDD Base
+            </p>
+            <p className="mt-1.5 text-xs text-shell-muted md:mt-4 md:text-base">
+              轻量 DDD 全栈基座
+            </p>
           </div>
-          <div className="flex flex-col gap-1">
-            <h1 className="text-lg font-semibold tracking-tight">登录</h1>
-            <p className="text-sm text-muted-foreground">输入用户名和密码进入系统</p>
+        </div>
+        <BrandDrawing className="h-14 w-auto shrink-0 md:h-auto md:w-full md:max-w-md" />
+      </header>
+      <section
+        data-slot="login-form"
+        aria-labelledby="login-heading"
+        className="flex min-w-0 justify-center px-5 py-8 sm:px-8 md:items-center lg:px-14"
+      >
+        <div className="w-full max-w-sm">
+          <div className="mb-6 md:mb-8">
+            <div className="flex items-center justify-between gap-3">
+              <h1
+                id="login-heading"
+                className="text-3xl leading-tight font-semibold tracking-tight md:text-4xl"
+              >
+                登录
+              </h1>
+              <ThemeSwitch />
+            </div>
+            <p className="mt-2 text-sm leading-5 text-muted-foreground">
+              使用账号和密码进入工作台。
+            </p>
           </div>
           <UserAuthForm />
           {import.meta.env.DEV && (
-            <p className="text-xs text-muted-foreground">
-              开发环境默认账号 admin / admin123, 首次登录后请修改密码。
+            <p className="mt-5 border-t pt-4 text-xs leading-relaxed text-muted-foreground md:mt-6">
+              开发环境默认账号 admin / admin123，首次登录后请修改密码。
             </p>
           )}
         </div>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }

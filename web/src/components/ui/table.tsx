@@ -1,18 +1,54 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
+import { ChevronsLeftRight } from "lucide-react"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+function Table({ className, scrollLabel, ...props }: React.ComponentProps<"table"> & { scrollLabel?: string }) {
+  const viewportRef = React.useRef<HTMLDivElement>(null)
+  const hintId = React.useId()
+  const [hasOverflow, setHasOverflow] = React.useState(false)
+
+  React.useEffect(() => {
+    const viewport = viewportRef.current
+    const table = viewport?.firstElementChild
+    if (!scrollLabel || !viewport || !table) return
+
+    const measureOverflow = () => setHasOverflow(viewport.scrollWidth > viewport.clientWidth)
+    measureOverflow()
+    if (typeof ResizeObserver === "undefined") return
+
+    // 列显隐会改变表格宽度，即使容器没有重新布局也要更新滚动提示。
+    const observer = new ResizeObserver(measureOverflow)
+    observer.observe(viewport)
+    observer.observe(table)
+    return () => observer.disconnect()
+  }, [scrollLabel])
+
+  const canScroll = Boolean(scrollLabel) && hasOverflow
   return (
-    <div
-      data-slot="table-container"
-      className="relative w-full overflow-x-auto"
-    >
-      <table
-        data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
-        {...props}
-      />
-    </div>
+    <>
+      {canScroll && (
+        <p id={hintId} className="flex items-center justify-end gap-1.5 border-b px-3 py-1.5 text-xs text-muted-foreground sm:px-4">
+          <ChevronsLeftRight aria-hidden="true" className="size-4" />
+          横向滚动查看更多列
+        </p>
+      )}
+      <div
+        ref={viewportRef}
+        data-slot="table-container"
+        className="relative w-full overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        role={scrollLabel ? "region" : undefined}
+        aria-label={scrollLabel}
+        aria-describedby={canScroll ? hintId : undefined}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: 键盘用户需要直接滚动超宽表格。
+        tabIndex={canScroll ? 0 : undefined}
+      >
+        <table
+          data-slot="table"
+          className={cn("w-full caption-bottom text-sm", className)}
+          {...props}
+        />
+      </div>
+    </>
   )
 }
 

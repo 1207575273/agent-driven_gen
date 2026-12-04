@@ -1,5 +1,4 @@
 import { DataTableColumnHeader } from "@/components/data-table";
-import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
@@ -23,7 +22,9 @@ export function buildRolesColumns(canWrite: boolean): ColumnDef<Role>[] {
       header: ({ column }) => <DataTableColumnHeader column={column} title="角色码" />,
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
-          <span className="font-mono text-sm">{row.getValue("code")}</span>
+          <span className="max-w-40 rounded-sm bg-muted px-1.5 py-0.5 font-mono text-xs whitespace-normal [overflow-wrap:anywhere]">
+            {row.getValue("code")}
+          </span>
           {row.original.is_system && (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -47,7 +48,10 @@ export function buildRolesColumns(canWrite: boolean): ColumnDef<Role>[] {
       accessorKey: "description",
       header: "说明",
       cell: ({ row }) => (
-        <span className="line-clamp-1 max-w-xs text-muted-foreground">
+        <span
+          title={row.original.description ?? undefined}
+          className="line-clamp-2 max-w-xs whitespace-normal text-muted-foreground"
+        >
           {row.original.description ?? "-"}
         </span>
       ),
@@ -63,12 +67,10 @@ export function buildRolesColumns(canWrite: boolean): ColumnDef<Role>[] {
       cell: ({ row }) => {
         const codes = row.original.permission_codes;
         if (codes.includes(ALL_PERMISSIONS)) {
-          return <Badge>全部权限</Badge>;
+          return <span className="font-medium text-primary-emphasis">全部权限</span>;
         }
         return codes.length ? (
-          <Badge variant="secondary" className="font-normal">
-            {codes.length} 项
-          </Badge>
+          <span className="tabular-nums">{codes.length} 项</span>
         ) : (
           <span className="text-sm text-muted-foreground">无</span>
         );
@@ -101,7 +103,7 @@ export function buildRolesColumns(canWrite: boolean): ColumnDef<Role>[] {
       cell: ({ row }) => <RolesRowActions row={row} />,
       enableSorting: false,
       enableHiding: false,
-      meta: { className: "w-10" },
+      meta: { className: "w-10 px-1.5 sm:px-2", pinEnd: true },
     });
   }
   return columns;

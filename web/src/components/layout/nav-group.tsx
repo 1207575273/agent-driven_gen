@@ -32,9 +32,9 @@ export function NavGroup({ title, items }: NavGroupProps) {
   const { state, isMobile } = useSidebar();
   const { pathname } = useLocation();
   return (
-    <SidebarGroup>
-      <SidebarGroupLabel>{title}</SidebarGroupLabel>
-      <SidebarMenu>
+    <SidebarGroup className="py-0">
+      <SidebarGroupLabel className="h-7 text-shell-muted">{title}</SidebarGroupLabel>
+      <SidebarMenu className="gap-1.5">
         {items.map((item) => {
           if (isNavLink(item)) {
             return <SidebarMenuLink key={item.url} item={item} pathname={pathname} />;
@@ -57,10 +57,20 @@ function isActive(pathname: string, url: string): boolean {
 
 function SidebarMenuLink({ item, pathname }: { item: NavLink; pathname: string }) {
   const { setOpenMobile } = useSidebar();
+  const active = isActive(pathname, item.url);
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={isActive(pathname, item.url)} tooltip={item.title}>
-        <Link to={item.url} onClick={() => setOpenMobile(false)}>
+      <SidebarMenuButton
+        asChild
+        isActive={active}
+        tooltip={item.title}
+        className="relative h-11 gap-3 px-3 data-[active=true]:before:absolute data-[active=true]:before:inset-y-2 data-[active=true]:before:start-0 data-[active=true]:before:w-0.5 data-[active=true]:before:bg-primary"
+      >
+        <Link
+          to={item.url}
+          aria-current={active ? "page" : undefined}
+          onClick={() => setOpenMobile(false)}
+        >
           {item.icon && <item.icon />}
           <span>{item.title}</span>
         </Link>

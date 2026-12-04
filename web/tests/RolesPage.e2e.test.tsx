@@ -4,7 +4,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type RecordedCall, mockFetch } from "./mock-fetch";
-import { PERMISSIONS, ROLES, makeMe, renderWithProviders } from "./utils";
+import { PERMISSIONS, ROLES, jsonResponse, makeMe, renderWithProviders } from "./utils";
 
 function stubRolesApi(permissionCodes: string[]) {
   return mockFetch({
@@ -98,6 +98,30 @@ describe("RolesPage", () => {
       permission_codes: string[];
     };
     expect(body.permission_codes.sort()).toEqual(["role:read", "user:read", "user:write"]);
+  });
+
+  it("should_block_saving_when_the_permission_catalog_cannot_load", async () => {
+    let attempts = 0;
+    const requests = mockFetch({
+      "GET /api/v1/auth/me": () => makeMe(["*"]),
+      "GET /api/v1/roles": () => ({ items: ROLES, total: 2, limit: 10, offset: 0 }),
+      "GET /api/v1/permissions": () =>
+        attempts++ === 0 ? jsonResponse({ detail: "服务暂不可用" }, 503) : PERMISSIONS,
+    });
+    renderWithProviders(<RolesPage />, "/roles");
+
+    await userEvent.click(await screen.findByRole("button", { name: "member 的操作" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "绑定权限" }));
+    const sheet = within(await screen.findByRole("dialog"));
+    expect(await sheet.findByRole("alert")).toHaveTextContent("权限目录加载失败");
+    const save = sheet.getByRole("button", { name: "保存" });
+    expect(save).toBeDisabled();
+    await userEvent.click(save);
+    expect(requests.find("POST", "/api/v1/roles/2/permissions")).toBeUndefined();
+
+    await userEvent.click(sheet.getByRole("button", { name: "重试" }));
+    expect(await sheet.findByRole("checkbox", { name: "全选 iam" })).toBeVisible();
+    expect(save).toBeEnabled();
   });
 
   it("should_post_create_body_when_submitting_new_role_form", async () => {

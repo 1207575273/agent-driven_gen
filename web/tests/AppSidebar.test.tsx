@@ -44,11 +44,23 @@ describe("AppSidebar", () => {
     expect(screen.queryByText("访问控制")).not.toBeInTheDocument();
   });
 
+  it("should_identify_the_current_page_when_sidebar_links_are_read", async () => {
+    renderSidebar(["*"]);
+
+    const navigation = await screen.findByRole("navigation", { name: "主导航" });
+    expect(navigation.querySelector('[aria-current="page"]')).toHaveTextContent("工作台");
+  });
+
   it("should_render_current_user_in_footer", async () => {
     renderSidebar(["*"]);
 
     // display_name 与角色名都是"平台管理员", 至少各出现一次
     expect((await screen.findAllByText("平台管理员")).length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText("轻量 DDD 基座")).toBeInTheDocument();
+  });
+
+  it("should_link_to_the_workspace_when_reading_the_brand_entry", () => {
+    renderSidebar(["*"]);
+
+    expect(screen.getByRole("link", { name: /DDD Base/ })).toHaveAttribute("href", "/");
   });
 });

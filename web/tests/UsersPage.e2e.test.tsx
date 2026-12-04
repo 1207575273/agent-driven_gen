@@ -4,7 +4,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type RecordedCall, mockFetch } from "./mock-fetch";
-import { ROLES, makeMe, makeUser, renderWithProviders } from "./utils";
+import { ROLES, jsonResponse, makeMe, makeUser, renderWithProviders } from "./utils";
 
 const USERS = [makeUser(1, "admin"), makeUser(2, "alice"), makeUser(3, "bob")];
 
@@ -49,6 +49,16 @@ describe("UsersPage", () => {
     expect(first?.headers.get("Authorization")).toBe("Bearer jwt");
     // 默认: 第一页 10 条, 按创建时间倒序, 无过滤
     expect(queryOf(first)).toEqual({ limit: "10", offset: "0", sort: "created_at", order: "desc" });
+  });
+
+  it("should_separate_query_controls_from_the_results_when_the_directory_is_loaded", async () => {
+    stubUsersApi(["*"]);
+    renderWithProviders(<UsersPage />, "/users");
+
+    const query = await screen.findByRole("region", { name: "列表查询" });
+    const results = screen.getByRole("region", { name: "用户列表" });
+    expect(within(query).getByRole("textbox", { name: "搜索用户名 / 显示名..." })).toBeVisible();
+    expect(await within(results).findByRole("table", { name: "用户列表" })).toBeVisible();
   });
 
   it("should_restore_query_from_url_when_opened_with_search_params", async () => {
@@ -154,6 +164,227 @@ describe("UsersPage", () => {
       }),
     );
     expect(await screen.findByText("第 21-25 条, 共 25 条")).toBeInTheDocument();
+  });
+
+  it("should_clear_selection_when_the_page_changes", async () => {
+    const many = Array.from({ length: 12 }, (_, index) => makeUser(index + 1, `user${index + 1}`));
+    stubUsersApi(["*"], many);
+    renderWithProviders(<UsersPage />, "/users");
+
+    await userEvent.click(await screen.findByRole("checkbox", { name: "选择 user1" }));
+    await userEvent.click(screen.getByRole("button", { name: "下一页" }));
+    expect(await screen.findByRole("checkbox", { name: "选择 user11" })).not.toBeChecked();
+    expect(screen.queryByRole("toolbar", { name: /批量操作/ })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "上一页" }));
+    expect(await screen.findByRole("checkbox", { name: "选择 user1" })).not.toBeChecked();
+  });
+
+  it("should_offer_retry_instead_of_empty_results_when_the_list_fails", async () => {
+    let attempts = 0;
+    mockFetch({
+      "GET /api/v1/auth/me": () => makeMe(["*"]),
+      "GET /api/v1/roles": ({ query }) => pageOf(ROLES, query),
+      "GET /api/v1/users": ({ query }) =>
+        attempts++ === 0 ? jsonResponse({ detail: "服务暂不可用" }, 503) : pageOf(USERS, query),
+    });
+    renderWithProviders(<UsersPage />, "/users");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("用户列表加载失败");
+    expect(screen.queryByText("没有用户")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "重试" }));
+    expect(await screen.findByText("alice")).toBeVisible();
+  });
+
+  it("should_keep_bulk_actions_disabled_when_returning_during_a_pending_bulk_update", async () => {
+    const users = Array.from({ length: 11 }, (_, index) =>
+      makeUser(index + 1, `account-${index + 1}`),
+    );
+    let finishUpdate: () => void = () => {
+      throw new Error("批量操作测试尚未初始化");
+    };
+    const pendingUpdate = new Promise<void>((resolve) => {
+      finishUpdate = resolve;
+    });
+    const fetchMock = mockFetch({
+      "GET /api/v1/auth/me": () => makeMe(["*"]),
+      "GET /api/v1/users": ({ query }) => pageOf(users, query),
+      "GET /api/v1/roles": ({ query }) => pageOf(ROLES, query),
+      "POST /api/v1/users/1/update": async () => {
+        await pendingUpdate;
+        return makeUser(1, "account-1");
+      },
+    });
+    renderWithProviders(<UsersPage />, "/users");
+
+    await userEvent.click(await screen.findByRole("checkbox", { name: "选择 account-1" }));
+    const toolbar = () => screen.getByRole("toolbar", { name: /批量操作/ });
+    try {
+      await userEvent.click(within(toolbar()).getByRole("button", { name: "停用" }));
+      await waitFor(() => expect(fetchMock.find("POST", "/api/v1/users/1/update")).toBeDefined());
+      await userEvent.click(screen.getByRole("button", { name: "下一页" }));
+      await screen.findByRole("checkbox", { name: "选择 account-11" });
+      await userEvent.click(screen.getByRole("button", { name: "上一页" }));
+      await userEvent.click(await screen.findByRole("checkbox", { name: "选择 account-1" }));
+
+      expect(within(toolbar()).getByRole("button", { name: "启用" })).toBeDisabled();
+    } finally {
+      finishUpdate();
+    }
+    await waitFor(() =>
+      expect(within(toolbar()).getByRole("button", { name: "启用" })).toBeEnabled(),
+    );
+  });
+
+  it("should_clear_all_filter_keys_when_resetting_without_role_catalog_access", async () => {
+    const fetchMock = mockFetch({
+      "GET /api/v1/auth/me": () => makeMe(["user:read"]),
+      "GET /api/v1/users": ({ query }) => pageOf(USERS, query),
+      "GET /api/v1/roles": () => jsonResponse({ detail: "没有权限" }, 403),
+    });
+    renderWithProviders(
+      <UsersPage />,
+      "/users?q=alice&role=platform_admin&is_active=true&size=20&sort=username&order=asc",
+    );
+    await screen.findByText("alice");
+
+    await userEvent.click(screen.getByRole("button", { name: "重置" }));
+
+    await waitFor(() =>
+      expect(queryOf(fetchMock.last("GET", "/api/v1/users"))).toEqual({
+        limit: "20",
+        offset: "0",
+        sort: "username",
+        order: "asc",
+      }),
+    );
+  });
+
+  it("should_allow_changing_page_size_when_the_url_limit_is_rejected", async () => {
+    mockFetch({
+      "GET /api/v1/auth/me": () => makeMe(["user:read"]),
+      "GET /api/v1/users": ({ query }) =>
+        query.get("limit") === "101"
+          ? jsonResponse({ detail: "超出分页上限" }, 422)
+          : pageOf(USERS, query),
+      "GET /api/v1/roles": () => jsonResponse({ detail: "没有权限" }, 403),
+    });
+    renderWithProviders(<UsersPage />, "/users?size=101");
+    expect(await screen.findByRole("alert")).toHaveTextContent("用户列表加载失败");
+
+    const pageSize = screen.getByRole("combobox", { name: "每页条数" });
+    expect(pageSize).toHaveTextContent("101");
+    pageSize.focus();
+    await userEvent.keyboard("{Enter}");
+    await userEvent.click(await screen.findByRole("option", { name: "20" }));
+
+    expect(await screen.findByText("alice")).toBeVisible();
+  });
+
+  it("should_recover_results_when_clearing_filters_from_the_empty_state", async () => {
+    const fetchMock = mockFetch({
+      "GET /api/v1/auth/me": () => makeMe(["user:read"]),
+      "GET /api/v1/users": ({ query }) => pageOf(query.has("q") ? [] : USERS, query),
+    });
+    renderWithProviders(<UsersPage />, "/users?q=missing&size=20&sort=username&order=asc");
+
+    expect(await screen.findByText("没有匹配的结果")).toBeVisible();
+    expect(screen.getByText("共 0 条", { exact: true })).toBeVisible();
+    expect(screen.queryByRole("navigation", { name: "列表分页" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "清除筛选条件" }));
+
+    expect(await screen.findByText("alice")).toBeVisible();
+    expect(queryOf(fetchMock.last("GET", "/api/v1/users"))).toEqual({
+      limit: "20",
+      offset: "0",
+      sort: "username",
+      order: "asc",
+    });
+  });
+
+  it("should_enable_role_assignment_after_retrying_the_failed_catalog", async () => {
+    let first = true;
+    mockFetch({
+      "GET /api/v1/auth/me": () => makeMe(["*"]),
+      "GET /api/v1/users": ({ query }) => pageOf(USERS, query),
+      "GET /api/v1/roles": ({ query }) => {
+        if (first) {
+          first = false;
+          return jsonResponse({ detail: "目录不可用" }, 503);
+        }
+        return pageOf(ROLES, query);
+      },
+    });
+    renderWithProviders(<UsersPage />, "/users");
+
+    await userEvent.click(await screen.findByRole("button", { name: "alice 的操作" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "分配角色" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "分配角色" }));
+    expect(dialog.getByRole("button", { name: "保存" })).toBeDisabled();
+    expect(await dialog.findByRole("alert")).toHaveTextContent("角色目录加载失败");
+
+    await userEvent.click(dialog.getByRole("button", { name: "重试" }));
+    expect(await dialog.findByRole("checkbox", { name: /普通成员/ })).toBeChecked();
+    expect(dialog.getByRole("button", { name: "保存" })).toBeEnabled();
+  });
+
+  it("should_avoid_the_role_catalog_request_when_read_permission_is_missing", async () => {
+    const fetchMock = mockFetch({
+      "GET /api/v1/auth/me": () => makeMe(["user:read", "user:write"]),
+      "GET /api/v1/users": ({ query }) => pageOf(USERS, query),
+      "GET /api/v1/roles": () => jsonResponse({ detail: "没有权限" }, 403),
+    });
+    renderWithProviders(<UsersPage />, "/users");
+
+    await userEvent.click(await screen.findByRole("button", { name: "alice 的操作" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "分配角色" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "分配角色" }));
+    expect(dialog.getByText("当前账号没有查看角色目录的权限。")).toBeVisible();
+    expect(dialog.getByRole("button", { name: "保存" })).toBeDisabled();
+    expect(fetchMock.find("GET", "/api/v1/roles")).toBeUndefined();
+  });
+
+  it("should_reconcile_the_list_when_a_batch_stops_after_an_update", async () => {
+    let users = USERS;
+    let finishReconciliation: () => void = () => {
+      throw new Error("对账测试尚未初始化");
+    };
+    const pendingReconciliation = new Promise<void>((resolve) => {
+      finishReconciliation = resolve;
+    });
+    const fetchMock = mockFetch({
+      "GET /api/v1/auth/me": () => makeMe(["*"]),
+      "GET /api/v1/users": async ({ query }) => {
+        if (users !== USERS) {
+          await pendingReconciliation;
+        }
+        return pageOf(users, query);
+      },
+      "GET /api/v1/roles": ({ query }) => pageOf(ROLES, query),
+      "POST /api/v1/users/1/update": () => {
+        const disabled = { ...makeUser(1, "admin"), is_active: false };
+        users = [disabled, ...USERS.slice(1)];
+        return disabled;
+      },
+      "POST /api/v1/users/2/update": () => jsonResponse({ detail: "暂时无法停用" }, 503),
+    });
+    renderWithProviders(<UsersPage />, "/users");
+
+    await userEvent.click(await screen.findByRole("checkbox", { name: "全选本页" }));
+    const toolbar = () => within(screen.getByRole("toolbar", { name: /批量操作/ }));
+    try {
+      await userEvent.click(toolbar().getByRole("button", { name: "停用" }));
+      expect(await screen.findByText(/已完成 1 个.*未确认 1 个.*未执行 1 个/)).toBeVisible();
+      expect(toolbar().getByRole("button", { name: "启用" })).toBeDisabled();
+    } finally {
+      finishReconciliation();
+    }
+    const changedUser = within(screen.getByRole("row", { name: /选择 admin/ }));
+    expect(await changedUser.findByText("停用", { exact: true })).toBeVisible();
+    await waitFor(() =>
+      expect(changedUser.getByRole("checkbox", { name: "选择 admin" })).not.toBeChecked(),
+    );
+    expect(fetchMock.find("POST", "/api/v1/users/3/update")).toBeUndefined();
   });
 
   it("should_post_create_body_when_submitting_new_user_form", async () => {
