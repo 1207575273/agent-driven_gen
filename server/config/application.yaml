@@ -38,6 +38,10 @@ modules:
   # 启用的业务模块, 顺序即路由挂载顺序; 可用模块在 app/modules/registry.py 的 AVAILABLE 里登记
   enabled: [iam]
 
+mcp:
+  audience: ""
+  signing_secret: ""
+
 auth:
   # 生产用环境变量 JWT_SECRET 注入(application-prod.yaml 里不给默认值, 缺了启动即失败)
   jwt_secret: ${JWT_SECRET:dev-only-secret-change-me-before-going-to-prod}

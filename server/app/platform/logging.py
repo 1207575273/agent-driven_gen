@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 import structlog
+from structlog.tracebacks import ExceptionDictTransformer
 from structlog.typing import EventDict, Processor, WrappedLogger
 
 from app.platform.config import LoggingSettings
@@ -60,7 +61,9 @@ def configure_logging(cfg: LoggingSettings, *, sql_echo: bool = False) -> None:
             foreign_pre_chain=shared,
             processors=[
                 structlog.stdlib.ProcessorFormatter.remove_processors_meta,
-                structlog.dev.ConsoleRenderer(colors=sys.stderr.isatty()),
+                structlog.dev.ConsoleRenderer(
+                    colors=sys.stderr.isatty(), exception_formatter=structlog.dev.plain_traceback
+                ),
             ],
         )
     )
@@ -78,7 +81,8 @@ def configure_logging(cfg: LoggingSettings, *, sql_echo: bool = False) -> None:
             processors=[
                 structlog.stdlib.ProcessorFormatter.remove_processors_meta,
                 structlog.processors.EventRenamer("message"),
-                structlog.processors.dict_tracebacks,
+                # 请求栈中的局部变量可能含凭证, 只保留异常类型和栈信息。
+                structlog.processors.ExceptionRenderer(ExceptionDictTransformer(show_locals=False)),
                 _order_fields,
                 structlog.processors.JSONRenderer(ensure_ascii=False),
             ],
@@ -94,3 +98,5 @@ def configure_logging(cfg: LoggingSettings, *, sql_echo: bool = False) -> None:
     root.addHandler(file_handler)
 
     logging.getLogger("sqlalchemy.engine").setLevel(logging.INFO if sql_echo else logging.WARNING)
+    # 驱动的 DEBUG 会直接打印绑定参数, 绕过 SQLAlchemy 的 hide_parameters。
+    logging.getLogger("aiosqlite").setLevel(logging.WARNING)

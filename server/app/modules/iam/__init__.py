@@ -8,7 +8,8 @@
 """
 
 from app.modules.iam.domain.permissions import PERMISSIONS
+from app.modules.iam.interface.mcp_tools import LIST_ROLES
 from app.modules.iam.interface.router import router
 from app.platform.module import Module
 
-MODULE = Module(name="iam", prefix="", router=router, permissions=PERMISSIONS)
+MODULE = Module(name="iam", prefix="", router=router, permissions=PERMISSIONS, read_tools=(LIST_ROLES,))

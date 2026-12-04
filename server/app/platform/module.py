@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from fastapi import APIRouter
 
+from app.platform.read_tool import ReadTool
+
 
 @dataclass(frozen=True)
 class PermissionDef:
@@ -27,3 +29,4 @@ class Module:
     router: APIRouter
     register_jobs: Callable[[AsyncIOScheduler], None] | None = None
     permissions: tuple[PermissionDef, ...] = ()
+    read_tools: tuple[ReadTool, ...] = ()

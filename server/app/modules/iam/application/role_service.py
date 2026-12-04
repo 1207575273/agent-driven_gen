@@ -18,6 +18,14 @@ from app.platform.uow import AbstractUnitOfWork
 RESOURCE = "Role"
 
 
+async def list_role_page(repository: RoleRepository, query: RoleListQuery) -> Page[RolePublic]:
+    roles = await repository.list(query)
+    total = await repository.count(query)
+    return Page(
+        items=[RolePublic.model_validate(role) for role in roles], total=total, limit=query.limit, offset=query.offset
+    )
+
+
 class RoleService:
     def __init__(self, repository: RoleRepository, permissions: PermissionService, uow: AbstractUnitOfWork) -> None:
         self._repository = repository
@@ -38,11 +46,7 @@ class RoleService:
         return RolePublic.model_validate(await self._load(role_id))
 
     async def list_page(self, query: RoleListQuery) -> Page[RolePublic]:
-        roles = await self._repository.list(query)
-        total = await self._repository.count(query)
-        return Page(
-            items=[RolePublic.model_validate(r) for r in roles], total=total, limit=query.limit, offset=query.offset
-        )
+        return await list_role_page(self._repository, query)
 
     async def update(self, role_id: int, payload: RoleUpdate) -> RolePublic:
         role = await self._load(role_id)

@@ -17,7 +17,8 @@ _SERVER_DIR = Path(__file__).resolve().parents[2]
 
 def _alembic_config() -> Config:
     """构造指向本项目 alembic.ini / migrations 的绝对路径配置(不依赖调用时的 CWD)。"""
-    cfg = Config(str(_SERVER_DIR / "alembic.ini"))
+    # 应用已配置 JSONL 和审计级别, 内嵌迁移复用这些 handler。
+    cfg = Config(str(_SERVER_DIR / "alembic.ini"), attributes={"configure_logger": False})
     cfg.set_main_option("script_location", str(_SERVER_DIR / "migrations"))
     return cfg
 

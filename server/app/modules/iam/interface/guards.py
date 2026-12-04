@@ -15,6 +15,7 @@ from typing import Annotated, Any
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from app.modules.iam.application.current_user import require_active_user
 from app.modules.iam.domain.model import User
 from app.modules.iam.infrastructure.repository import SqlAlchemyUserRepository
 from app.platform.exceptions import ForbiddenError, UnauthorizedError
@@ -32,10 +33,7 @@ async def get_current_user(credentials: BearerDep, uow: UowDep) -> User:
     subject = decode_access_token(credentials.credentials)
     if not subject.isdigit():
         raise UnauthorizedError("invalid token subject")
-    user = await SqlAlchemyUserRepository(uow.session).get(int(subject))
-    if user is None or not user.is_active:
-        raise UnauthorizedError("user not found or inactive")
-    return user
+    return await require_active_user(SqlAlchemyUserRepository(uow.session), int(subject))
 
 
 CurrentUserDep = Annotated[User, Depends(get_current_user)]

@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Request
 
 from app.modules.iam.application.auth_service import AuthService
 from app.modules.iam.application.permission_service import PermissionService
@@ -12,11 +12,8 @@ from app.modules.iam.infrastructure.repository import SqlAlchemyRoleRepository, 
 from app.platform.uow import UowDep
 
 
-def get_permission_service() -> PermissionService:
-    # 延迟 import: registry 会 import iam 模块, 顶层互相引用会成环
-    from app.modules.registry import MODULES
-
-    return PermissionService(MODULES)
+def get_permission_service(request: Request) -> PermissionService:
+    return PermissionService(request.app.state.modules)
 
 
 PermissionServiceDep = Annotated[PermissionService, Depends(get_permission_service)]

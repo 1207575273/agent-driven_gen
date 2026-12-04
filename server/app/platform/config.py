@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import BaseModel
+from pydantic import BaseModel, SecretStr
 from pydantic.fields import FieldInfo
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 
@@ -122,6 +122,11 @@ class ModulesSettings(BaseModel):
     enabled: list[str] = ["iam"]
 
 
+class McpSettings(BaseModel):
+    audience: str = ""
+    signing_secret: SecretStr = SecretStr("")
+
+
 class AuthSettings(BaseModel):
     """登录令牌与初始管理员。生产必须用环境变量 JWT_SECRET 覆盖密钥(见 application-prod.yaml)。"""
 
@@ -150,6 +155,7 @@ class Settings(BaseSettings):
     scheduler: SchedulerSettings = SchedulerSettings()
     modules: ModulesSettings = ModulesSettings()
     auth: AuthSettings = AuthSettings()
+    mcp: McpSettings = McpSettings()
 
     @classmethod
     def settings_customise_sources(

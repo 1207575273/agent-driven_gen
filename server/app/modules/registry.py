@@ -9,10 +9,11 @@
 from collections.abc import Mapping, Sequence
 
 from app.modules.iam import MODULE as IAM
+from app.modules.mcp import MODULE as MCP
 from app.platform.config import ConfigError, settings
 from app.platform.module import Module
 
-AVAILABLE: dict[str, Module] = {IAM.name: IAM}
+AVAILABLE: dict[str, Module] = {IAM.name: IAM, MCP.name: MCP}
 
 
 def resolve_enabled(names: Sequence[str], available: Mapping[str, Module] = AVAILABLE) -> tuple[Module, ...]:

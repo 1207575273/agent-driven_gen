@@ -58,7 +58,7 @@ def create_engine_from_url(url: str) -> AsyncEngine:
         _ensure_sqlite_parent_dir(url)
     connect_args: dict[str, Any] = {"check_same_thread": False} if is_sqlite(url) else {}
     # SQL 回显由 platform/logging.configure_logging 控制(避免 echo 额外挂 handler 造成双写)
-    engine = create_async_engine(url, echo=False, connect_args=connect_args)
+    engine = create_async_engine(url, echo=False, hide_parameters=True, connect_args=connect_args)
     if is_sqlite(url):
 
         @event.listens_for(engine.sync_engine, "connect")

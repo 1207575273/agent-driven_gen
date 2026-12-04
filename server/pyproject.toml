@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     # ---- 核心 Web 栈 ----
     "fastapi>=0.115",
+    "mcp==2.3.0",                # 官方 Streamable HTTP SDK
     "sqlalchemy[asyncio]>=2.0.36",
     "aiosqlite>=0.20",           # SQLite 异步驱动(默认库)
     "asyncpg>=0.30",             # PostgreSQL 异步驱动: 切库只改 DATABASE_URL, 不用再装
