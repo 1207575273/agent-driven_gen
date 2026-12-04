@@ -1,5 +1,5 @@
+import { BrandMark } from "@/components/brand-mark";
 import { useAuthToken } from "@/lib/auth-token";
-import { Boxes } from "lucide-react";
 import { Navigate } from "react-router-dom";
 import { UserAuthForm } from "../components/user-auth-form";
 
@@ -19,9 +19,7 @@ export function LoginPage() {
     <div className="grid min-h-svh lg:grid-cols-2">
       <div className="hidden flex-col justify-between border-r bg-muted p-10 lg:flex">
         <div className="flex items-center gap-2 text-lg font-medium">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Boxes className="size-4" />
-          </div>
+          <BrandMark />
           DDD Base
         </div>
         <div className="space-y-4">
@@ -43,9 +41,7 @@ export function LoginPage() {
       <div className="flex items-center justify-center p-6">
         <div className="mx-auto flex w-full max-w-sm flex-col gap-6">
           <div className="flex items-center gap-2 lg:hidden">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <Boxes className="size-4" />
-            </div>
+            <BrandMark />
             <span className="text-lg font-medium">DDD Base</span>
           </div>
           <div className="flex flex-col gap-1">

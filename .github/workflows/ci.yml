@@ -16,7 +16,7 @@
 #   web    ─┘
 #
 #   1. server: 装 uv -> uv sync(按 uv.lock 冻结安装, 有缓存)-> ruff(风格)-> mypy(类型)-> pytest(测试 + 覆盖率 >= 80%)
-#   2. web:    装 pnpm + Node 22(有缓存)-> pnpm install(按 lockfile 冻结)-> biome + tsc + vitest -> vite build
+#   2. web:    装 pnpm 和 Node(版本与 Docker 前端阶段一致, 有缓存)-> pnpm install(按 lockfile 冻结)-> biome + tsc + vitest -> vite build
 #   3. docker: 用 deploy/Dockerfile 从仓库根构建镜像, 只构建不推送, 证明部署链路没断; 层缓存放 GitHub cache
 #
 # 额度: 公开仓库不限; 私有仓库 Free 计划每月 2000 分钟(ubuntu runner 按 1 倍计), 这套一次约 5~8 分钟。
@@ -83,7 +83,7 @@ jobs:
       - uses: pnpm/action-setup@v4    # 装 pnpm, 版本读根 package.json 的 packageManager 字段
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: '24.22.3'
           cache: pnpm                 # 缓存 pnpm store, 以 pnpm-lock.yaml 为 key
 
       - run: pnpm install --frozen-lockfile   # 严格按 lockfile 安装, lockfile 过期直接失败

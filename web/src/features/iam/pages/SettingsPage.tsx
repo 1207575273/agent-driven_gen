@@ -114,7 +114,7 @@ export function SettingsPage() {
             {THEME_OPTIONS.map((option) => (
               <Label
                 key={option.value}
-                className="flex items-center gap-3 rounded-md border p-3 has-[button[data-state=checked]]:border-primary"
+                className="flex items-center gap-3 rounded-md border p-3 has-[button[data-state=checked]]:border-primary-emphasis"
               >
                 <RadioGroupItem value={option.value} />
                 {option.label}

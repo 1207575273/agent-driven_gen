@@ -17,7 +17,7 @@
 
 ## 二、前端硬约束(`web/`)
 
-Vite + React 18 + TS strict + Tailwind v4 + shadcn/ui。目录按 feature 切(与后端模块同名);接口类型由 `pnpm gen:api` 生成,不手写;服务端数据只走 React Query;表单 react-hook-form + zod,表格 @tanstack/react-table。禁 `any`,UI 与逻辑分离。
+Vite + React 19 + TS strict + Tailwind v4 + shadcn/ui。目录按 feature 切(与后端模块同名);接口类型由 `pnpm gen:api` 生成,不手写;服务端数据只走 React Query;表单 react-hook-form + zod,表格 @tanstack/react-table。禁 `any`,UI 与逻辑分离。
 
 ## 三、质量与规范
 

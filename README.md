@@ -14,14 +14,14 @@
 | RBAC | `modules/iam`:用户 -> 角色 -> 权限码(`resource:action`,`*` 通配);JWT 登录;`require_permissions()` 守卫;种子迁移建 `platform_admin` / `member` 角色与初始管理员 |
 | 配置 | `server/config/application.yaml` + `application-{dev,test,prod}.yaml`,`APP_PROFILE` 切换,环境变量覆盖,`${ENV:default}` 占位符 |
 | 后端质量 | Ruff + mypy(strict)+ pytest(覆盖率 >= 80%) |
-| 前端 | Vite + React 18 + TypeScript(strict)+ Tailwind v4 + shadcn/ui + tw-animate-css + React Query + react-hook-form/zod + @tanstack/react-table + sonner |
+| 前端 | Vite + React 19 + TypeScript(strict)+ Tailwind v4 + shadcn/ui + tw-animate-css + React Query + react-hook-form/zod + @tanstack/react-table + sonner |
 | 契约 | `pnpm gen:api`:后端导出 openapi.json -> openapi-typescript 生成 `web/src/client/`,前端不手写接口类型 |
 | 前端质量 | Biome + tsc + Vitest |
 | 基座能力 | request-id 追踪、structlog(控制台 + JSONL 滚动)、统一异常映射 `{detail, code}`、分页信封、进程内定时任务、启动即迁移 |
 
 ## 前置条件
 
-只需两样:**Node.js(>= 18)+ pnpm** 与 **uv**(自带 Python 3.12,本机不需要预装 Python)。
+使用 **Node.js 24.22.3**(与 CI 和 Docker 前端构建一致)、**pnpm**(版本见根 `package.json` 的 `packageManager`)和 **uv**(管理 Python 3.12,本机不需要预装 Python)。
 
 ```bash
 corepack enable pnpm

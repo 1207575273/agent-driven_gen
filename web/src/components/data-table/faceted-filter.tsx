@@ -96,13 +96,13 @@ export function DataTableFacetedFilter<TData, TValue>({
                   >
                     <div
                       className={cn(
-                        "flex size-4 items-center justify-center rounded-sm border border-primary",
+                        "flex size-4 items-center justify-center rounded-sm border",
                         isSelected
-                          ? "bg-primary text-primary-foreground"
-                          : "opacity-50 [&_svg]:invisible",
+                          ? "border-primary-emphasis bg-primary text-primary-foreground"
+                          : "border-input [&_svg]:invisible",
                       )}
                     >
-                      <Check className="h-4 w-4 text-background" />
+                      <Check className="size-4" />
                     </div>
                     {option.icon && <option.icon className="size-4 text-muted-foreground" />}
                     <span>{option.label}</span>

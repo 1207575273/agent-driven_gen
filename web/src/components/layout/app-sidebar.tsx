@@ -1,3 +1,4 @@
+import { BrandMark } from "@/components/brand-mark";
 import {
   Sidebar,
   SidebarContent,
@@ -10,7 +11,6 @@ import {
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMe } from "@/features/iam/auth/hooks";
-import { Boxes } from "lucide-react";
 import { Link } from "react-router-dom";
 import { NavGroup } from "./nav-group";
 import { NavUser } from "./nav-user";
@@ -31,9 +31,7 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
               <Link to="/">
-                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                  <Boxes className="size-4" />
-                </div>
+                <BrandMark />
                 <div className="grid flex-1 text-start text-sm leading-tight">
                   <span className="truncate font-semibold">{APP_NAME}</span>
                   <span className="truncate text-xs text-muted-foreground">{APP_TAGLINE}</span>

@@ -40,7 +40,7 @@
 
 - 颜色只能用 token 类: `bg-background text-foreground bg-card bg-muted text-muted-foreground border-border bg-primary text-primary-foreground text-destructive`。**禁止**在业务代码里写 `bg-[#...]`、`text-neutral-500` 这类原始色。
 - `--radius: 0.625rem`; 卡片 `rounded-xl`, 输入 / 按钮 `rounded-md`, 徽标 `rounded-full` 或 `rounded-md`。
-- 深 / 浅 / 跟随系统三态, next-themes class 策略; 每个 token 在 `.dark` 里都有对应值(直接用 shadcn-admin 的 `theme.css`)。
+- 深 / 浅 / 跟随系统三态, next-themes class 策略。品牌原色集中在 `web/src/styles/theme.css`, 深浅模式共用。链接与细边框用 `primary-emphasis`, 湖蓝和鲜绿只用于品牌元素, 不替换组件的 `secondary` 与 `accent`。
 - 字体 Inter(index.html 引 Google Fonts, 失败回退系统栈); 数字用 `tabular-nums`。
 - 图标只用 lucide-react, 尺寸 16(行内)/ 20(按钮)/ 24(空状态)。
 

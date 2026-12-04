@@ -5,7 +5,7 @@
 # 推荐用 pnpm deploy:up(见 deploy/docker-compose.yml); 忽略规则在 deploy/Dockerfile.dockerignore
 
 # ---- Stage 1: 构建前端 ----
-FROM node:20-alpine AS frontend
+FROM node:24.22.3-alpine AS frontend
 RUN corepack enable pnpm
 WORKDIR /build
 
